@@ -85,7 +85,13 @@ window.AT_HOME_ASSETS = {
     stats: { src: "assets/Screenshots/v25-stats.jpg", alt: "Statistics page with booking rate and charts", w: 720, h: 1557 },
     financials: { src: "assets/Screenshots/v25-financials.jpg", alt: "Financials page for income, expenses and reports", w: 720, h: 1557 },
     measurements: { src: "assets/Screenshots/v25-measurements.jpg", alt: "Measurements page for casting and fittings", w: 720, h: 1557 },
-    toolkit: { src: "assets/Screenshots/v25-toolkit.jpg", alt: "Actor Toolkit with Financials, Measurements and more", w: 720, h: 1557 }
+    toolkit: { src: "assets/Screenshots/v25-toolkit.jpg", alt: "Actor Toolkit with Financials, Measurements and more", w: 720, h: 1557 },
+    connectDashboard: {
+      src: "assets/cinematic/connect-dashboard.webp",
+      alt: "Audition Tracker Connect Requests dashboard with demo tour requests and live statuses",
+      w: 700,
+      h: 340
+    }
   },
   stories: [
     {

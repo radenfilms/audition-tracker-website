@@ -308,5 +308,13 @@
     setupTracking();
     updatePrice();
     setupMotion();
+    if (window.location.hash) {
+      const target = document.querySelector(window.location.hash);
+      if (target) {
+        window.setTimeout(function () {
+          target.scrollIntoView();
+        }, 50);
+      }
+    }
   });
 })();

@@ -66,6 +66,6 @@ Append the master direction to each prompt.
 ## Still needed
 
 - Real photography to replace the AI stills
-- A Connect dashboard screenshot on a laptop. The homepage currently uses a text panel and a real actor-app screenshot, not an invented Connect interface.
+- A cleaner Connect dashboard capture without the how-to tour chrome, if you want a production laptop shot. The homepage currently uses a real Requests screen from the public Connect tour, plus a real actor-app screenshot.
 - Published story films, if the gallery should play video. Previews are labelled until then.
 - Optional higher-resolution exports of the current stills
