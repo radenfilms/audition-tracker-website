@@ -181,26 +181,6 @@
       .catch(function () {});
   }
 
-  function setWorkChrome(index) {
-    const line = document.querySelector("[data-work-line]");
-    const dots = document.querySelectorAll(".work-progress span");
-    dots.forEach(function (dot, i) {
-      dot.classList.toggle("is-on", i === index);
-    });
-    if (!line || !assets.work || !assets.work[index] || line.dataset.index === String(index)) return;
-    const first = line.dataset.index === undefined;
-    line.dataset.index = String(index);
-    line.textContent = assets.work[index].line;
-    if (first) return;
-    gsap.fromTo(line, { opacity: 0, y: 12 }, {
-      opacity: 1,
-      y: 0,
-      duration: 0.55,
-      ease: "power2.out",
-      overwrite: true
-    });
-  }
-
   function setupMotion() {
     if (reduceMotion || typeof window.gsap === "undefined" || typeof window.ScrollTrigger === "undefined") {
       document.querySelectorAll(".work-slide").forEach(function (slide, index) {
@@ -235,7 +215,9 @@
       work.classList.add("work-motion");
       slides.forEach(function (slide, index) {
         const image = slide.querySelector("img");
+        const caption = slide.querySelector(".work-line");
         gsap.set(slide, { opacity: index === 0 ? 1 : 0 });
+        if (caption) gsap.set(caption, { opacity: index === 0 ? 1 : 0 });
         if (image) gsap.set(image, { scale: 1.12, transformOrigin: "50% 45%" });
       });
 
@@ -252,19 +234,7 @@
           pin: true,
           scrub: 1.15,
           anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: function () {
-            let index = 0;
-            let strongest = -1;
-            slides.forEach(function (slide, i) {
-              const opacity = Number(gsap.getProperty(slide, "opacity"));
-              if (opacity > strongest) {
-                strongest = opacity;
-                index = i;
-              }
-            });
-            setWorkChrome(index);
-          }
+          invalidateOnRefresh: true
         }
       });
 
@@ -275,8 +245,12 @@
           timeline.fromTo(image, { scale: 1.12 }, { scale: 1.02, duration: hold + dissolve }, at);
         }
         if (index === 0) return;
+        const caption = slide.querySelector(".work-line");
+        const previousCaption = slides[index - 1].querySelector(".work-line");
         timeline.fromTo(slide, { opacity: 0 }, { opacity: 1, duration: dissolve }, at);
         timeline.to(slides[index - 1], { opacity: 0, duration: dissolve }, at);
+        if (previousCaption) timeline.to(previousCaption, { opacity: 0, duration: dissolve * 0.4 }, at);
+        if (caption) timeline.fromTo(caption, { opacity: 0 }, { opacity: 1, duration: dissolve * 0.4 }, at + dissolve * 0.6);
       });
     }
 
