@@ -472,7 +472,8 @@ h1, h2, h3, .display {
   min-height: 100svh;
 }
 .benefit.reverse { grid-template-columns: 0.85fr 1.15fr; }
-.benefit.reverse .benefit-copy { order: 2; }
+.benefit.reverse .benefit-copy { order: 1; }
+.benefit.reverse .benefit-visual { order: 2; }
 .benefit-visual { position: relative; min-height: 70svh; }
 .benefit-copy {
   display: flex;
@@ -845,7 +846,8 @@ h1, h2, h3, .display {
   .connect-grid,
   .how-grid,
   .price-grid { grid-template-columns: 1fr; }
-  .benefit.reverse .benefit-copy { order: 0; }
+  .benefit.reverse .benefit-copy,
+  .benefit.reverse .benefit-visual { order: 0; }
   .benefit-visual { min-height: 52svh; }
   .benefit-copy { padding: 3.2rem 1.25rem 3.6rem; }
   .benefit h2,
