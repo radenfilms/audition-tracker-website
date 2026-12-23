@@ -181,19 +181,24 @@
       .catch(function () {});
   }
 
-  function setWorkSlide(index) {
-    const slides = document.querySelectorAll(".work-slide");
+  function setWorkChrome(index) {
     const line = document.querySelector("[data-work-line]");
     const dots = document.querySelectorAll(".work-progress span");
-    slides.forEach(function (slide, i) {
-      slide.classList.toggle("is-active", i === index);
-    });
     dots.forEach(function (dot, i) {
       dot.classList.toggle("is-on", i === index);
     });
-    if (line && assets.work && assets.work[index]) {
-      line.textContent = assets.work[index].line;
-    }
+    if (!line || !assets.work || !assets.work[index] || line.dataset.index === String(index)) return;
+    const first = line.dataset.index === undefined;
+    line.dataset.index = String(index);
+    line.textContent = assets.work[index].line;
+    if (first) return;
+    gsap.fromTo(line, { opacity: 0, y: 12 }, {
+      opacity: 1,
+      y: 0,
+      duration: 0.55,
+      ease: "power2.out",
+      overwrite: true
+    });
   }
 
   function setupMotion() {
@@ -205,6 +210,7 @@
     }
 
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     const heroImg = document.querySelector(".hero-media img");
     if (heroImg) {
@@ -223,24 +229,54 @@
       ease: "power2.out"
     });
 
-    if (desktopMq.matches) {
-      const work = document.querySelector(".work-pin");
-      if (work) {
-        ScrollTrigger.create({
+    const work = document.querySelector(".work-pin");
+    const slides = gsap.utils.toArray(".work-slide");
+    if (work && slides.length) {
+      work.classList.add("work-motion");
+      slides.forEach(function (slide, index) {
+        const image = slide.querySelector("img");
+        gsap.set(slide, { opacity: index === 0 ? 1 : 0 });
+        if (image) gsap.set(image, { scale: 1.12, transformOrigin: "50% 45%" });
+      });
+
+      const hold = 0.72;
+      const dissolve = 0.48;
+      const timeline = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
           trigger: work,
           start: "top top",
-          end: "+=280%",
+          end: function () {
+            return desktopMq.matches ? "+=420%" : "+=340%";
+          },
           pin: true,
-          scrub: true,
-          onUpdate: function (self) {
-            const index = Math.min(4, Math.floor(self.progress * 5));
-            setWorkSlide(index);
+          scrub: 1.15,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: function () {
+            let index = 0;
+            let strongest = -1;
+            slides.forEach(function (slide, i) {
+              const opacity = Number(gsap.getProperty(slide, "opacity"));
+              if (opacity > strongest) {
+                strongest = opacity;
+                index = i;
+              }
+            });
+            setWorkChrome(index);
           }
-        });
-      }
-    } else {
-      document.querySelectorAll(".work-slide").forEach(function (slide) {
-        slide.classList.add("is-active");
+        }
+      });
+
+      slides.forEach(function (slide, index) {
+        const image = slide.querySelector("img");
+        const at = index * (hold + dissolve);
+        if (image) {
+          timeline.fromTo(image, { scale: 1.12 }, { scale: 1.02, duration: hold + dissolve }, at);
+        }
+        if (index === 0) return;
+        timeline.fromTo(slide, { opacity: 0 }, { opacity: 1, duration: dissolve }, at);
+        timeline.to(slides[index - 1], { opacity: 0, duration: dissolve }, at);
       });
     }
 

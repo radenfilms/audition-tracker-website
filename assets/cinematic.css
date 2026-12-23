@@ -18,7 +18,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: auto; }
 
 html, body {
   margin: 0;
@@ -271,7 +271,7 @@ h1, h2, h3, .display {
   position: relative;
   overflow: hidden;
 }
-.work-slides { position: absolute; inset: 0; }
+.work-slides { position: absolute; inset: 0; z-index: 1; }
 .work-slide {
   position: absolute;
   inset: 0;
@@ -279,6 +279,16 @@ h1, h2, h3, .display {
 }
 .work-slide.is-active { opacity: 1; }
 .work-slide img { transform: scale(1.06); }
+.work-pin.work-motion .work-slide {
+  opacity: 0;
+  will-change: opacity;
+}
+.work-pin.work-motion .work-slide:first-child { opacity: 1; }
+.work-pin.work-motion .work-slide img {
+  will-change: transform;
+  width: 100%;
+  height: 100%;
+}
 .work-slide::after {
   content: "";
   position: absolute;
@@ -287,7 +297,7 @@ h1, h2, h3, .display {
 }
 .work-copy {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -707,18 +717,33 @@ h1, h2, h3, .display {
     background: linear-gradient(180deg, rgba(8, 12, 14, 0.2), rgba(8, 12, 14, 0.88));
   }
   .hero-copy { margin-bottom: 5.5rem; }
-  .work-pin { min-height: auto; }
-  .work-slides { position: static; }
-  .work-slide {
+  .work-pin:not(.work-motion) { min-height: auto; }
+  .work-pin:not(.work-motion) .work-slides { position: static; }
+  .work-pin:not(.work-motion) .work-slide {
     position: relative;
     opacity: 1;
     min-height: 0;
     margin: 0;
   }
-  .work-slide img {
+  .work-pin:not(.work-motion) .work-slide img {
     height: 68svh;
     transform: none;
   }
+  .work-pin.work-motion,
+  .work-pin.work-motion .work-copy { min-height: 100svh; }
+  .work-pin.work-motion .work-slides,
+  .work-pin.work-motion .work-slide {
+    position: absolute;
+    inset: 0;
+  }
+  .work-pin.work-motion .work-slide img {
+    height: 100%;
+    transform: scale(1.08);
+  }
+  .work-pin.work-motion .mobile-line { display: none; }
+  .work-pin.work-motion .work-line { display: block; }
+  .work-pin.work-motion .work-progress { display: flex; }
+  .work-pin.work-motion .work-copy { padding-bottom: 3.2rem; }
   .work-slide .mobile-line {
     position: absolute;
     z-index: 2;
