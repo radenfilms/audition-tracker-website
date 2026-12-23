@@ -217,7 +217,7 @@ h1, h2, h3, .display {
 .hero {
   min-height: 100svh;
   display: grid;
-  align-items: end;
+  align-items: center;
   overflow: hidden;
 }
 .hero-media,
@@ -244,16 +244,20 @@ h1, h2, h3, .display {
 .hero-copy {
   position: relative;
   z-index: 2;
-  width: min(1180px, calc(100% - 2.5rem));
-  margin: 0 auto 8vh;
-  padding-top: calc(var(--nav-h) + 2rem);
+  width: min(33.333vw, 28rem);
+  margin: 0 0 0 max(1.5rem, 4.5vw);
+  padding: calc(var(--nav-h) + 1rem) 1rem 2rem 0;
 }
 .hero h1 {
-  font-size: clamp(3rem, 8vw, 6.6rem);
-  max-width: 11ch;
+  font-size: clamp(2.35rem, 3.8vw, 4.1rem);
+  max-width: 9ch;
 }
 .hero h1 span { display: block; }
-.hero .lede { margin-top: 1.2rem; color: #e7eeef; }
+.hero .lede {
+  margin-top: 1.2rem;
+  color: #e7eeef;
+  max-width: 28ch;
+}
 .scroll-cue {
   position: absolute;
   right: max(1.25rem, calc((100% - 1180px) / 2));
@@ -716,7 +720,15 @@ h1, h2, h3, .display {
   .hero-shade {
     background: linear-gradient(180deg, rgba(8, 12, 14, 0.2), rgba(8, 12, 14, 0.88));
   }
-  .hero-copy { margin-bottom: 5.5rem; }
+  .hero-copy {
+    width: calc(100% - 2.5rem);
+    margin: 0 1.25rem;
+    padding: calc(var(--nav-h) + 1.5rem) 0 4.5rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.5rem, 12vw, 3.6rem);
+    max-width: 10ch;
+  }
   .work-pin:not(.work-motion) { min-height: auto; }
   .work-pin:not(.work-motion) .work-slides { position: static; }
   .work-pin:not(.work-motion) .work-slide {
