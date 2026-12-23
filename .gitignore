@@ -1,3 +1,6 @@
 # Ignore macOS system files
 .DS_Store
 **/.DS_Store
+
+# Living wall local moderation store
+data/

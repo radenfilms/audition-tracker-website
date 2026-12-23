@@ -198,6 +198,10 @@ h1, h2, h3, .display {
   text-decoration: none;
   font-weight: 650;
   border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
 }
 .btn-primary {
   background: var(--turquoise);

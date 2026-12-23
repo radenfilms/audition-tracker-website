@@ -240,13 +240,15 @@
       });
     }
 
-    gsap.from(".hero-copy > *", {
-      y: 24,
-      opacity: 0,
-      duration: 0.9,
-      stagger: 0.12,
-      ease: "power2.out"
-    });
+    if (document.querySelector(".wall-core, .hero-copy")) {
+      gsap.from(".wall-core > h1, .wall-core > .wall-secondary, .wall-core > .wall-support, .hero-copy > *", {
+        y: 24,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.12,
+        ease: "power2.out"
+      });
+    }
 
     const work = document.querySelector(".work-pin");
     const slides = gsap.utils.toArray(".work-slide");

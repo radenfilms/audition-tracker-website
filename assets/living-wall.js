@@ -1,0 +1,513 @@
+(function () {
+  const root = document.querySelector("[data-living-wall]");
+  if (!root) return;
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mobileMq = window.matchMedia("(max-width: 900px)");
+  const stage = root.querySelector("[data-wall-stage]");
+  const input = root.querySelector("[data-wall-input]");
+  const draft = root.querySelector("[data-wall-draft]");
+  const draftText = root.querySelector("[data-wall-draft-text]");
+  const count = root.querySelector("[data-wall-count]");
+  const shareBtn = root.querySelector("[data-wall-share]");
+  const confirmForm = root.querySelector("[data-wall-confirm]");
+  const thanks = root.querySelector("[data-wall-thanks]");
+  const errorBox = root.querySelector("[data-wall-error]");
+  const motionBtn = root.querySelector("[data-wall-motion]");
+  const reader = document.getElementById("wall-reader");
+  const DRAFT_KEY = "at-living-draft";
+  const SEEN_KEY = "at-living-seen";
+
+  const state = {
+    config: { maxChars: 1000, termsVersion: "2026-12-23", submitEndpoint: "", stories: [] },
+    cards: [],
+    paused: reduceMotion,
+    inView: true,
+    reading: false,
+    submitting: false,
+    mouseX: 0,
+    mouseY: 0,
+    scrollProgress: 0,
+    lastFrame: 0,
+    rotateAt: 0
+  };
+
+  function track(name) {
+    if (typeof window.gtag === "function") window.gtag("event", name);
+  }
+
+  function publicStory(story) {
+    return story && story.status === "approved" && story.text;
+  }
+
+  function creditFor(story) {
+    if (story.personal) return "Your story · awaiting review";
+    if (story.illustrative) return "Illustrative story";
+    if (story.anonymous || !story.displayName) return "Anonymous actor";
+    return story.location ? story.displayName + " · " + story.location : story.displayName;
+  }
+
+  function excerptFor(story) {
+    if (story.excerpt) return story.excerpt;
+    const text = story.text.trim();
+    return text.length > 140 ? text.slice(0, 137).trim() + "…" : text;
+  }
+
+  function seenIds() {
+    try { return JSON.parse(sessionStorage.getItem(SEEN_KEY) || "[]"); }
+    catch (err) { return []; }
+  }
+
+  function remember(id) {
+    const seen = seenIds();
+    if (seen.indexOf(id) === -1) seen.push(id);
+    sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-80)));
+  }
+
+  function cardLimit() {
+    if (mobileMq.matches) return 2;
+    return 8;
+  }
+
+  function slots() {
+    if (mobileMq.matches) {
+      return [
+        { x: 0.04, y: 0.105 },
+        { x: 0.38, y: 0.84 }
+      ];
+    }
+    return [
+      { x: 0.03, y: 0.16 },
+      { x: 0.74, y: 0.15 },
+      { x: 0.02, y: 0.40 },
+      { x: 0.76, y: 0.38 },
+      { x: 0.03, y: 0.64 },
+      { x: 0.74, y: 0.62 },
+      { x: 0.03, y: 0.82 },
+      { x: 0.72, y: 0.82 }
+    ];
+  }
+
+  function weight(story, genuineCount) {
+    let value = story.featured ? 3 : 1;
+    if (genuineCount > 0 && story.illustrative) value *= 0.35;
+    if (seenIds().indexOf(story.id) !== -1) value *= 0.25;
+    const length = (story.text || "").length;
+    value *= length < 90 || length > 220 ? 0.85 : 1.15;
+    return value;
+  }
+
+  function pickStories(exclude) {
+    const approved = state.config.stories.filter(publicStory);
+    const genuineCount = approved.filter(function (story) { return !story.illustrative; }).length;
+    const available = approved.filter(function (story) { return exclude.indexOf(story.id) === -1; });
+    const chosen = [];
+    const pool = available.slice();
+    while (chosen.length < cardLimit() && pool.length) {
+      const total = pool.reduce(function (sum, story) { return sum + weight(story, genuineCount); }, 0);
+      let ticket = Math.random() * total;
+      let index = 0;
+      for (; index < pool.length; index += 1) {
+        ticket -= weight(pool[index], genuineCount);
+        if (ticket <= 0) break;
+      }
+      const picked = pool.splice(Math.min(index, pool.length - 1), 1)[0];
+      chosen.push(picked);
+      remember(picked.id);
+    }
+    return chosen;
+  }
+
+  function placeCard(card, index) {
+    const width = root.clientWidth;
+    const height = Math.min(root.clientHeight, window.innerHeight);
+    const slot = slots()[index % slots().length];
+    const w = card.el.offsetWidth || 180;
+    const h = card.el.offsetHeight || 90;
+    card.slot = index;
+    card.anchorX = Math.max(10, Math.min(width - w - 12, slot.x * width));
+    card.anchorY = Math.max(78, Math.min(height - h - 18, slot.y * height));
+    card.x = card.anchorX;
+    card.y = card.anchorY;
+  }
+
+  function renderCard(story, index, total) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "wall-card";
+    button.dataset.accent = story.accent || "gold";
+    button.dataset.storyId = story.id;
+    const depth = index % 3;
+    if (depth === 0) button.classList.add("is-near");
+    if (depth === 2) button.classList.add("is-far");
+    button.innerHTML = "<p></p><span class=\"wall-credit\"></span>";
+    button.querySelector("p").textContent = excerptFor(story);
+    button.querySelector(".wall-credit").textContent = creditFor(story);
+    button.setAttribute("aria-label", "Read story: " + excerptFor(story));
+    stage.appendChild(button);
+
+    const card = {
+      el: button,
+      story: story,
+      seed: Math.random() * Math.PI * 2,
+      x: 0,
+      y: 0,
+      vx: (Math.random() - 0.5) * (mobileMq.matches ? 6 : 10),
+      vy: (Math.random() - 0.5) * (mobileMq.matches ? 5 : 8),
+      rot: (Math.random() - 0.5) * 6,
+      spin: (Math.random() - 0.5) * 0.08,
+      depth: depth === 0 ? 1 : depth === 1 ? 0.72 : 0.48,
+      held: false
+    };
+    placeCard(card, index);
+    button.addEventListener("mouseenter", function () { card.held = true; button.classList.add("is-held"); });
+    button.addEventListener("mouseleave", function () { card.held = false; button.classList.remove("is-held"); });
+    button.addEventListener("focus", function () { card.held = true; });
+    button.addEventListener("blur", function () { card.held = false; });
+    button.addEventListener("click", function () { openReader(card.story); });
+    state.cards.push(card);
+  }
+
+  function rebuildWall() {
+    stage.innerHTML = "";
+    state.cards = [];
+    const stories = pickStories([]);
+    stories.forEach(function (story, index) { renderCard(story, index, stories.length); });
+  }
+
+  function draw(now) {
+    const dt = Math.min(0.05, (now - state.lastFrame) / 1000 || 0.016);
+    state.lastFrame = now;
+    const moving = !state.paused && state.inView && !state.reading && !document.hidden;
+    const width = root.clientWidth;
+    const height = Math.min(root.clientHeight, window.innerHeight);
+    const outward = state.scrollProgress;
+    const confirming = root.classList.contains("is-confirming");
+
+    state.cards.forEach(function (card, index) {
+      const w = card.el.offsetWidth || 180;
+      const h = card.el.offsetHeight || 90;
+      if (card.anchorX == null) placeCard(card, index);
+      const drift = moving && !card.held ? 1 : 0;
+      const amp = mobileMq.matches ? 6 : 14;
+      card.x = card.anchorX + Math.sin(now / 2400 + card.seed) * amp * drift * card.depth;
+      card.y = card.anchorY + Math.cos(now / 2800 + card.seed) * amp * 0.8 * drift * card.depth;
+      if (moving && !card.held) card.rot += card.spin * dt * 4;
+      card.x = Math.max(8, Math.min(width - w - 8, card.x));
+      card.y = Math.max(72, Math.min(height - h - 10, card.y));
+      const parallaxX = mobileMq.matches ? 0 : state.mouseX * 14 * card.depth;
+      const parallaxY = mobileMq.matches ? 0 : state.mouseY * 10 * card.depth;
+      const pushX = (card.anchorX + w / 2 - width / 2) * outward * 0.7;
+      const pushY = (card.anchorY + h / 2 - height / 2) * outward * 0.45;
+      const scale = (0.9 + card.depth * 0.12) * (1 + outward * 0.12);
+      const visualW = w * scale;
+      card.x = Math.max(10, Math.min(width - visualW - 12, card.x));
+      const fade = confirming ? 0.28 : 1;
+      card.el.style.opacity = String(Math.max(0, 1 - outward * 1.15) * (card.depth < 0.6 ? 0.78 : 1) * fade);
+      card.el.style.transform = "translate3d(" + (card.x + parallaxX + pushX) + "px," + (card.y + parallaxY + pushY) + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
+    });
+
+    if (moving && now > state.rotateAt) {
+      rotateOne();
+      state.rotateAt = now + 16000;
+    }
+    window.requestAnimationFrame(draw);
+  }
+
+  function addPersonalCard(story) {
+    const slotIndex = mobileMq.matches ? 1 : 6;
+    const occupant = state.cards.find(function (card) { return card.slot === slotIndex; });
+    if (occupant) {
+      occupant.el.remove();
+      state.cards = state.cards.filter(function (card) { return card !== occupant; });
+    }
+    renderCard(story, slotIndex, slotIndex + 1);
+    const card = state.cards[state.cards.length - 1];
+    card.el.classList.add("is-personal", "is-near");
+    card.el.querySelector(".wall-credit").textContent = "Your story · awaiting review";
+    placeCard(card, slotIndex);
+  }
+
+  function rotateOne() {
+    const idle = state.cards.filter(function (card) { return !card.held && !card.story.personal; });
+    if (!idle.length) return;
+    const used = state.cards.map(function (card) { return card.story.id; });
+    const next = pickStories(used)[0];
+    if (!next) return;
+    const card = idle[Math.floor(Math.random() * idle.length)];
+    card.el.style.opacity = "0";
+    window.setTimeout(function () {
+      card.story = next;
+      card.el.dataset.storyId = next.id;
+      card.el.dataset.accent = next.accent || "gold";
+      card.el.querySelector("p").textContent = excerptFor(next);
+      card.el.querySelector(".wall-credit").textContent = creditFor(next);
+      card.el.setAttribute("aria-label", "Read story: " + excerptFor(next));
+    }, 420);
+  }
+
+  function openReader(story) {
+    if (!reader) return;
+    state.reading = true;
+    document.body.classList.add("wall-reading");
+    reader.querySelector("[data-wall-reader-kicker]").textContent = story.illustrative ? "Illustrative story" : "Shared story";
+    reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
+    reader.querySelector("[data-wall-reader-text]").textContent = story.text;
+    reader.querySelector("[data-wall-reader-share]").href = "stories/?id=" + encodeURIComponent(story.id);
+    if (typeof reader.showModal === "function") reader.showModal();
+    else reader.setAttribute("open", "");
+  }
+
+  function closeReader() {
+    state.reading = false;
+    document.body.classList.remove("wall-reading");
+    if (reader && reader.open) reader.close();
+  }
+
+  function updateDraft() {
+    const max = state.config.maxChars || 1000;
+    if (input.value.length > max) input.value = input.value.slice(0, max);
+    const text = input.value;
+    const remaining = max - text.length;
+    draft.hidden = text.trim().length === 0;
+    draftText.textContent = text;
+    shareBtn.disabled = text.trim().length < 12 || state.submitting;
+    const near = remaining <= 120;
+    count.hidden = !near;
+    count.textContent = remaining + " characters left";
+    sessionStorage.setItem(DRAFT_KEY, text);
+    const width = Math.min(352, Math.max(220, 180 + text.length * 0.7));
+    draft.style.width = width + "px";
+  }
+
+  function showError(message) {
+    errorBox.hidden = !message;
+    errorBox.textContent = message || "";
+  }
+
+  function payloadFromForm() {
+    const data = new FormData(confirmForm);
+    return {
+      story: input.value.trim(),
+      firstName: String(data.get("firstName") || "").trim(),
+      location: String(data.get("location") || "").trim(),
+      anonymous: data.get("anonymous") === "on",
+      email: String(data.get("email") || "").trim(),
+      consent: data.get("consent") === "on",
+      termsVersion: state.config.termsVersion,
+      website: String(data.get("website") || "")
+    };
+  }
+
+  function validate(payload) {
+    if (payload.website) return "Please try again.";
+    if (payload.story.length < 12) return "Write a little more of your story before sharing.";
+    if (payload.story.length > state.config.maxChars) return "This story is longer than the current limit.";
+    if (!payload.consent) return "Please confirm permission to publish your story.";
+    if (payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return "Please check the email address.";
+    const last = Number(localStorage.getItem("at-living-last-submit") || 0);
+    if (Date.now() - last < 45000) return "Please wait a moment before sharing another story.";
+    return "";
+  }
+
+  function postJson(url, body) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (response) {
+      if (!response.ok) throw new Error("submit failed");
+      return response.json().catch(function () { return { ok: true }; });
+    });
+  }
+
+  function submitStory(payload) {
+    const local = postJson("/api/wall/stories", payload).catch(function () { return null; });
+    return local.then(function (result) {
+      if (result && result.ok) return result;
+      if (!state.config.submitEndpoint) throw new Error("no endpoint");
+      return postJson(state.config.submitEndpoint, {
+        _subject: "Living wall story awaiting review",
+        _template: "box",
+        _captcha: "false",
+        story: payload.story,
+        firstName: payload.firstName || "(not given)",
+        location: payload.location || "(not given)",
+        anonymous: payload.anonymous ? "yes" : "no",
+        email: payload.email || "(not given)",
+        consent: "yes",
+        termsVersion: payload.termsVersion,
+        status: "pending"
+      });
+    });
+  }
+
+  function playSubmission() {
+    root.classList.add("is-submitting");
+    draft.classList.add("is-releasing");
+    window.setTimeout(function () {
+      confirmForm.hidden = true;
+      thanks.hidden = false;
+      const personal = {
+        id: "local-" + Date.now(),
+        text: input.value.trim(),
+        excerpt: excerptFor({ text: input.value.trim() }),
+        anonymous: true,
+        illustrative: false,
+        accent: "turquoise",
+        status: "approved",
+        personal: true
+      };
+      draft.hidden = true;
+      input.value = "";
+      sessionStorage.removeItem(DRAFT_KEY);
+      root.classList.remove("is-confirming");
+      addPersonalCard(personal);
+      localStorage.setItem("at-living-last-submit", String(Date.now()));
+      track("living_wall_submit");
+    }, reduceMotion ? 0 : 700);
+  }
+
+  function loadStories() {
+    const fromApi = fetch("/api/wall/stories").then(function (response) {
+      if (!response.ok) throw new Error("no api");
+      return response.json();
+    }).catch(function () { return null; });
+
+    return fromApi.then(function (apiData) {
+      return fetch("assets/living-wall-stories.json").then(function (response) { return response.json(); }).then(function (fileData) {
+        state.config.maxChars = fileData.maxChars || 1000;
+        state.config.termsVersion = fileData.termsVersion;
+        state.config.submitEndpoint = fileData.submitEndpoint;
+        input.maxLength = state.config.maxChars;
+        const apiStories = apiData && Array.isArray(apiData.stories) ? apiData.stories.filter(publicStory) : [];
+        state.config.stories = apiStories.length ? apiStories : (fileData.stories || []).filter(publicStory);
+      });
+    });
+  }
+
+  function bind() {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (saved) input.value = saved;
+    updateDraft();
+
+    input.addEventListener("input", updateDraft);
+    input.addEventListener("focus", function () {
+      if (mobileMq.matches) root.classList.add("keyboard-open");
+    });
+    input.addEventListener("blur", function () {
+      window.setTimeout(function () { root.classList.remove("keyboard-open"); }, 180);
+    });
+
+    shareBtn.addEventListener("click", function () {
+      if (shareBtn.disabled) return;
+      confirmForm.hidden = false;
+      root.classList.add("is-confirming");
+      shareBtn.disabled = true;
+      showError("");
+      confirmForm.scrollIntoView({ block: "nearest" });
+      confirmForm.querySelector("input[name='firstName']").focus();
+    });
+    root.querySelector("[data-wall-back]").addEventListener("click", function () {
+      confirmForm.hidden = true;
+      root.classList.remove("is-confirming");
+      updateDraft();
+      input.focus();
+    });
+    root.querySelector("[data-wall-again]").addEventListener("click", function () {
+      thanks.hidden = true;
+      root.classList.remove("is-submitting");
+      updateDraft();
+      input.focus();
+    });
+
+    confirmForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const payload = payloadFromForm();
+      const problem = validate(payload);
+      if (problem) {
+        showError(problem);
+        return;
+      }
+      state.submitting = true;
+      showError("");
+      submitStory(payload).then(function () {
+        state.submitting = false;
+        playSubmission();
+      }).catch(function () {
+        state.submitting = false;
+        updateDraft();
+        showError("Your story could not be sent. Your words are still here. Please try again.");
+      });
+    });
+
+    motionBtn.addEventListener("click", function () {
+      state.paused = !state.paused;
+      motionBtn.textContent = state.paused ? "Resume motion" : "Pause motion";
+      motionBtn.setAttribute("aria-pressed", state.paused ? "true" : "false");
+    });
+    if (state.paused) {
+      motionBtn.textContent = "Resume motion";
+      motionBtn.setAttribute("aria-pressed", "true");
+    }
+
+    if (reader) {
+      reader.querySelector("[data-wall-reader-close]").addEventListener("click", closeReader);
+      reader.addEventListener("close", closeReader);
+      reader.addEventListener("cancel", closeReader);
+    }
+
+    root.addEventListener("pointermove", function (event) {
+      const box = root.getBoundingClientRect();
+      state.mouseX = ((event.clientX - box.left) / box.width - 0.5) * 2;
+      state.mouseY = ((event.clientY - box.top) / box.height - 0.5) * 2;
+    });
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(function (entries) {
+        state.inView = entries[0] && entries[0].isIntersecting;
+      }, { threshold: 0.08 });
+      observer.observe(root);
+    }
+
+    const handoff = document.querySelector(".wall-handoff");
+    const handoffLines = handoff ? Array.prototype.slice.call(handoff.querySelectorAll("p, h2")) : [];
+
+    function updateScroll() {
+      const box = root.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, -box.top / Math.max(Math.min(box.height, window.innerHeight), 1)));
+      state.scrollProgress = reduceMotion ? 0 : progress;
+      root.classList.toggle("is-leaving", progress > 0.18);
+      root.querySelector("[data-wall-core]").style.opacity = String(Math.max(0, 1 - progress * 1.35));
+      if (!handoff || reduceMotion) {
+        handoffLines.forEach(function (line) { line.classList.add("is-visible"); });
+        return;
+      }
+      handoffLines.forEach(function (line) {
+        line.classList.toggle("is-visible", line.getBoundingClientRect().top < window.innerHeight * 0.82);
+      });
+    }
+
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    updateScroll();
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", function () {
+        if (!mobileMq.matches) return;
+        const covered = window.innerHeight - window.visualViewport.height > 120;
+        root.classList.toggle("keyboard-open", covered && document.activeElement === input);
+        if (covered && document.activeElement === input) input.scrollIntoView({ block: "center" });
+      });
+    }
+  }
+
+  loadStories().then(function () {
+    bind();
+    rebuildWall();
+    state.rotateAt = performance.now() + 16000;
+    window.requestAnimationFrame(draw);
+  }).catch(function () {
+    bind();
+    window.requestAnimationFrame(draw);
+  });
+})();

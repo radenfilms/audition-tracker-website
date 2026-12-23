@@ -6,5 +6,6 @@ Disallow: /thank-you.html
 Disallow: /music-video-casting/thank-you.html
 Disallow: /reset.html
 Disallow: /verify.html
+Disallow: /stories/admin/
 
 Sitemap: https://auditiontracker.co.uk/sitemap.xml

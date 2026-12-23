@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actor story - Audition Tracker</title>
+    <meta name="robots" content="index, follow">
+    <link rel="stylesheet" href="../assets/cinematic.css?v=20261223w">
+    <link rel="stylesheet" href="../assets/living-wall.css?v=20261223w">
+    <link rel="icon" type="image/png" href="../assets/at-logo-stars-bg.png">
+    <style>
+        body { background: #080c0e; color: #f5f5f2; }
+        main { width: min(42rem, calc(100% - 2rem)); margin: 0 auto; padding: 6rem 0 4rem; }
+        h1 { font-family: Fraunces, Georgia, serif; font-weight: 500; }
+        .story-body { white-space: pre-wrap; font-family: Fraunces, Georgia, serif; font-size: 1.35rem; line-height: 1.45; }
+        .meta { color: #bfc9cd; }
+    </style>
+</head>
+<body class="cinematic-home">
+    <main>
+        <p><a href="../">Back to the living wall</a></p>
+        <p class="wall-reader-kicker" data-story-kicker>Story</p>
+        <h1 data-story-credit>Loading story…</h1>
+        <p class="story-body" data-story-text></p>
+        <p class="meta"><a href="remove.html">Request removal</a></p>
+    </main>
+    <script>
+      const id = new URLSearchParams(location.search).get("id");
+      function credit(story) {
+        if (story.illustrative) return "Illustrative story";
+        if (story.anonymous || !story.displayName) return "Anonymous actor";
+        return story.location ? story.displayName + " · " + story.location : story.displayName;
+      }
+      function show(story) {
+        document.querySelector("[data-story-kicker]").textContent = story.illustrative ? "Illustrative story" : "Shared story";
+        document.querySelector("[data-story-credit]").textContent = credit(story);
+        document.querySelector("[data-story-text]").textContent = story.text;
+        document.title = credit(story) + " - Audition Tracker";
+      }
+      function fromList(stories) {
+        const story = (stories || []).find(function (item) { return item.id === id && item.status === "approved"; });
+        if (!story) {
+          document.querySelector("[data-story-credit]").textContent = "This story is not available.";
+          return;
+        }
+        show(story);
+      }
+      fetch("/api/wall/stories").then(function (response) {
+        if (!response.ok) throw new Error("no api");
+        return response.json();
+      }).then(function (data) { fromList(data.stories); }).catch(function () {
+        fetch("../assets/living-wall-stories.json").then(function (response) { return response.json(); }).then(function (data) {
+          fromList(data.stories);
+        });
+      });
+    </script>
+</body>
+</html>
