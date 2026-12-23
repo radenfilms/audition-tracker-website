@@ -239,15 +239,15 @@
         if (image) gsap.set(image, { scale: 1.12, transformOrigin: "50% 45%" });
       });
 
-      const hold = 0.72;
-      const dissolve = 0.48;
+      const hold = 0.56;
+      const dissolve = 0.4;
       const timeline = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: work,
           start: "top top",
           end: function () {
-            return desktopMq.matches ? "+=420%" : "+=340%";
+            return desktopMq.matches ? "+=330%" : "+=265%";
           },
           pin: true,
           scrub: 1.15,
