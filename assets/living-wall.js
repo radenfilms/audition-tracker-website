@@ -138,13 +138,18 @@
     const w = card.el.offsetWidth || 180;
     const h = card.el.offsetHeight || 90;
     const total = mobileMq.matches ? 2 : 8;
-    const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + (mobileMq.matches ? 0.7 : 0.22);
-    const ring = mobileMq.matches ? 0.36 : 0.33 + (index % 3) * 0.035;
+    const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + 0.22;
+    const ring = 0.33 + (index % 3) * 0.035;
     const cx = width / 2 + Math.cos(angle) * width * ring;
     const cy = height / 2 + Math.sin(angle) * height * (ring + 0.02);
     card.slot = index;
-    card.anchorX = cx - w / 2;
-    card.anchorY = cy - h / 2;
+    if (mobileMq.matches) {
+      card.anchorX = index === 0 ? 12 : Math.max(12, width - w - 14);
+      card.anchorY = index === 0 ? 78 : Math.max(78, height - h - 78);
+    } else {
+      card.anchorX = cx - w / 2;
+      card.anchorY = cy - h / 2;
+    }
     separateFromCore(card, w, h, width, height);
     card.x = card.anchorX;
     card.y = card.anchorY;

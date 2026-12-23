@@ -32,7 +32,8 @@ Current generated stills are 1280 × 720 or 720 × 1280. They are review placeho
 
 | File | Purpose | Ratio | Subject and composition | Lighting and tone | Mobile crop |
 | --- | --- | --- | --- | --- | --- |
-| `hero-actor-stage.webp` | Hero | 16:9 | Actor from behind on a dark empty stage, gold spotlight, auditorium barely visible. Dark text-safe area on the left. | Cool auditorium, warm practical spot | Use `hero-actor-stage-mobile.webp` |
+| `hero-audition-waiting-room.webp` | Living wall hero | 16:9 | Night audition waiting room: closed door and lamp on the left, open dark centre, actors small at the right window. | Cool charcoal, restrained warm lamp | Use `hero-audition-waiting-room-mobile.webp` |
+| `hero-actor-stage.webp` | Earlier hero still | 16:9 | Actor from behind on a dark empty stage, gold spotlight, auditorium barely visible. Dark text-safe area on the left. | Cool auditorium, warm practical spot | Use `hero-actor-stage-mobile.webp` |
 | `actor-rehearsing.webp` | Work 1 | 16:9 | Actor alone in a lived-in London flat, holding sides, window light. Text space on the right. | Cool natural daylight | Subject left, crop the empty wall |
 | `actress-self-tape.webp` | Work 2 | 16:9 | Actress at a home self-tape setup, phone on a stand, simple backdrop. Text space left. | Moody blue night | Keep face and phone |
 | `actor-audition-waiting.webp` | Work 3 | 16:9 | Actor seated outside an audition room, holding sides. Text space right. | Muted grey-blue daylight | Keep face and sides |
