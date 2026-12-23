@@ -99,8 +99,9 @@ window.AT_HOME_ASSETS = {
       title: "The Professional",
       description: "A short film about treating the work as a craft, even on the days nobody is watching.",
       poster: "assets/cinematic/stories/the-professional.webp",
+      audio: "assets/cinematic/stories/the-professional.mp3",
       video: null,
-      status: "preview"
+      status: "audio"
     },
     {
       id: "rejection",

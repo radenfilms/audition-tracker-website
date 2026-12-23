@@ -100,8 +100,27 @@
     const title = modal.querySelector("[data-story-title]");
     const copy = modal.querySelector("[data-story-copy]");
     const poster = modal.querySelector("[data-story-poster]");
+    const posterButton = modal.querySelector("[data-story-poster-button]");
     const note = modal.querySelector("[data-story-note]");
     const videoWrap = modal.querySelector("[data-story-video]");
+    const audio = modal.querySelector("[data-story-audio]");
+    let activeStory = null;
+
+    function stopStoryAudio() {
+      if (!audio) return;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      audio.hidden = true;
+    }
+
+    function playStoryAudio() {
+      if (!audio || !activeStory || !activeStory.audio) return;
+      if (audio.getAttribute("src") !== activeStory.audio) audio.src = activeStory.audio;
+      audio.hidden = false;
+      const playAttempt = audio.play();
+      if (playAttempt && typeof playAttempt.catch === "function") playAttempt.catch(function () {});
+    }
 
     document.querySelectorAll("[data-story-id]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -109,12 +128,20 @@
           return item.id === button.getAttribute("data-story-id");
         });
         if (!story) return;
+        activeStory = story;
         title.textContent = story.title;
         copy.textContent = story.description;
         poster.src = story.poster;
         poster.alt = story.title + " poster";
         videoWrap.innerHTML = "";
-        if (story.status === "published" && story.video) {
+        stopStoryAudio();
+        if (story.audio) {
+          posterButton.disabled = false;
+          posterButton.setAttribute("aria-label", "Play " + story.title);
+          note.textContent = "Click the image to pause or play.";
+        } else if (story.status === "published" && story.video) {
+          posterButton.disabled = true;
+          posterButton.removeAttribute("aria-label");
           const video = document.createElement("video");
           video.controls = true;
           video.playsInline = true;
@@ -123,16 +150,28 @@
           videoWrap.appendChild(video);
           note.textContent = "";
         } else {
+          posterButton.disabled = true;
+          posterButton.removeAttribute("aria-label");
           note.textContent = "Preview. The film is not published yet.";
         }
         if (typeof modal.showModal === "function") modal.showModal();
+        if (story.audio) playStoryAudio();
         track("story_open", { story_id: story.id, story_status: story.status });
       });
     });
 
+    if (posterButton) {
+      posterButton.addEventListener("click", function () {
+        if (!activeStory || !activeStory.audio || !audio) return;
+        if (audio.paused) playStoryAudio();
+        else audio.pause();
+      });
+    }
+
     modal.querySelector("[data-story-close]").addEventListener("click", function () {
       modal.close();
     });
+    modal.addEventListener("close", stopStoryAudio);
   }
 
   function setupTracking() {

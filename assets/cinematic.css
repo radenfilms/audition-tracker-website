@@ -697,7 +697,24 @@ h1, h2, h3, .display {
 }
 .story-modal::backdrop { background: rgba(8, 12, 14, 0.78); }
 .story-modal-body { padding: 1.2rem 1.3rem 1.5rem; }
-.story-modal img { width: 100%; max-height: 62vh; object-fit: cover; }
+.story-modal .story-poster-button {
+  display: block;
+  float: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+.story-poster-button:not(:disabled) { cursor: pointer; }
+.story-modal img { width: 100%; max-height: 62vh; object-fit: cover; display: block; }
+.story-modal audio {
+  width: 100%;
+  margin: 0.4rem 0 0.8rem;
+}
+.story-modal audio[hidden] { display: none; }
 .story-modal button {
   float: right;
   background: transparent;

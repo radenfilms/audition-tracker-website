@@ -115,7 +115,7 @@
         gtag('config', 'G-W10GEZ22Q7');
     </script>
 
-    <link rel="stylesheet" href="assets/cinematic.css?v=20261223n">
+    <link rel="stylesheet" href="assets/cinematic.css?v=20261223p">
     <link rel="icon" type="image/png" href="assets/at-logo-stars-bg.png">
 </head>
 <body class="cinematic-home">
@@ -348,10 +348,10 @@
                 <h2>Different journeys. Different challenges. The same love for the craft.</h2>
                 <p class="copy">Illustrated short-film previews. The films themselves are not published yet.</p>
                 <div class="story-track">
-                    <button class="story-card" type="button" data-story-id="the-professional">
+                    <button class="story-card" type="button" data-story-id="the-professional" aria-label="Play The Professional">
                         <img src="assets/cinematic/stories/the-professional.webp" alt="" width="720" height="1280" >
                         <strong>The Professional</strong>
-                        <span class="story-status">Preview</span>
+                        <span class="story-status">Listen</span>
                     </button>
                     <button class="story-card" type="button" data-story-id="rejection">
                         <img src="assets/cinematic/stories/rejection-that-wasnt.webp" alt="" width="720" height="1280" >
@@ -616,19 +616,22 @@
 
     <dialog class="story-modal" id="story-modal" aria-labelledby="story-modal-title">
         <button type="button" data-story-close aria-label="Close story">×</button>
-        <img data-story-poster alt="">
+        <button class="story-poster-button" type="button" data-story-poster-button>
+            <img data-story-poster alt="">
+        </button>
         <div class="story-modal-body">
             <h2 id="story-modal-title" data-story-title></h2>
             <p data-story-copy></p>
             <div data-story-video></div>
+            <audio data-story-audio controls preload="metadata" hidden></audio>
             <p data-story-note></p>
         </div>
     </dialog>
 
-    <script src="assets/homepage-assets.js?v=20261222d"></script>
+    <script src="assets/homepage-assets.js?v=20261223o"></script>
     <script src="assets/vendor/gsap.min.js"></script>
     <script src="assets/vendor/ScrollTrigger.min.js"></script>
-    <script src="assets/cinematic.js?v=20261223g"></script>
+    <script src="assets/cinematic.js?v=20261223p"></script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </body>
 </html>
