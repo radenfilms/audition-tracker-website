@@ -334,8 +334,8 @@ h1, h2, h3, .display {
   line-height: 1.15;
   max-width: 16ch;
 }
-.work-slide.copy-left .work-line { left: max(1.5rem, 4.5vw); }
-.work-slide.copy-right .work-line { right: max(1.5rem, 4.5vw); }
+.work-slide.copy-left .work-line { left: max(3.25rem, 9vw); }
+.work-slide.copy-right .work-line { right: max(3.25rem, 9vw); }
 .work-close {
   min-height: 70svh;
   display: grid;
@@ -765,8 +765,8 @@ h1, h2, h3, .display {
     font-size: clamp(1.45rem, 6.4vw, 2rem);
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
   }
-  .work-slide.copy-left .work-line { left: 1.15rem; }
-  .work-slide.copy-right .work-line { right: 1.15rem; text-align: right; }
+  .work-slide.copy-left .work-line { left: 1.7rem; }
+  .work-slide.copy-right .work-line { right: 1.7rem; text-align: right; }
   .work-slide.copy-left::after,
   .work-slide.copy-right::after {
     background: linear-gradient(180deg, rgba(8, 12, 14, 0.12), rgba(8, 12, 14, 0.78));
