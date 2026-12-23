@@ -28,6 +28,8 @@
     pointerX: 0,
     pointerY: 0,
     pointerActive: false,
+    driftX: 0,
+    driftY: 0,
     scrollProgress: 0,
     lastFrame: 0,
     rotateAt: 0
@@ -212,6 +214,14 @@
     const height = Math.min(root.clientHeight, window.innerHeight);
     const outward = state.scrollProgress;
     const confirming = root.classList.contains("is-confirming");
+    let targetDriftX = 0;
+    let targetDriftY = 0;
+    if (!mobileMq.matches && state.pointerActive && !confirming) {
+      targetDriftX = (state.pointerX / Math.max(width, 1) - 0.5) * 16;
+      targetDriftY = (state.pointerY / Math.max(height, 1) - 0.5) * 12;
+    }
+    state.driftX += (targetDriftX - state.driftX) * 0.06;
+    state.driftY += (targetDriftY - state.driftY) * 0.06;
 
     state.cards.forEach(function (card, index) {
       const w = card.el.offsetWidth || 180;
@@ -232,15 +242,15 @@
         const dx = state.pointerX - cx;
         const dy = state.pointerY - cy;
         const dist = Math.hypot(dx, dy);
-        const reach = 320;
+        const reach = 280;
         if (dist < reach && dist > 8) {
-          const pull = (1 - dist / reach) * 64 * card.depth;
+          const pull = (1 - dist / reach) * 22 * card.depth;
           targetAttractX = (dx / dist) * pull;
           targetAttractY = (dy / dist) * pull;
         }
       }
-      card.attractX += (targetAttractX - (card.attractX || 0)) * 0.22;
-      card.attractY += (targetAttractY - (card.attractY || 0)) * 0.22;
+      card.attractX += (targetAttractX - (card.attractX || 0)) * 0.08;
+      card.attractY += (targetAttractY - (card.attractY || 0)) * 0.08;
       if (overlapsCore(card.x + card.attractX, card.y + card.attractY, w, h, coreBox())) {
         card.attractX *= 0.35;
         card.attractY *= 0.35;
@@ -252,7 +262,9 @@
       card.x = Math.max(10, Math.min(width - visualW - 12, card.x));
       const fade = confirming ? 0.28 : 1;
       card.el.style.opacity = String(Math.max(0, 1 - outward * 1.15) * (card.depth < 0.6 ? 0.78 : 1) * fade);
-      card.el.style.transform = "translate3d(" + (card.x + card.attractX + pushX) + "px," + (card.y + card.attractY + pushY) + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
+      const driftX = mobileMq.matches ? 0 : state.driftX * card.depth;
+      const driftY = mobileMq.matches ? 0 : state.driftY * card.depth;
+      card.el.style.transform = "translate3d(" + (card.x + card.attractX + driftX + pushX) + "px," + (card.y + card.attractY + driftY + pushY) + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
     });
 
     if (moving && now > state.rotateAt) {
