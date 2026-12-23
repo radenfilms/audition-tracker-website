@@ -116,7 +116,7 @@
     </script>
 
     <link rel="stylesheet" href="assets/cinematic.css?v=20261223z">
-    <link rel="stylesheet" href="assets/living-wall.css?v=20261223ah">
+    <link rel="stylesheet" href="assets/living-wall.css?v=20261223am">
     <link rel="icon" type="image/png" href="assets/at-logo-stars-bg.png">
 </head>
 <body class="cinematic-home">
@@ -175,15 +175,15 @@
                 </div>
                 <label class="wall-write">
                     <span class="visually-hidden">Your story</span>
-                    <textarea data-wall-input maxlength="1000" rows="2" placeholder="It all started when..." autocomplete="off"></textarea>
+                    <textarea data-wall-input rows="2" placeholder="It all started when..." autocomplete="off"></textarea>
                 </label>
-                <p class="wall-count" data-wall-count hidden></p>
+                <p class="wall-error" data-wall-error hidden></p>
                 <div class="cta-row wall-actions" data-wall-actions>
                     <button class="btn btn-primary" type="button" data-wall-share disabled>Share my story</button>
                     <a class="btn btn-ghost" href="#discovery">Discover Audition Tracker</a>
                 </div>
                 <form class="wall-confirm" data-wall-confirm hidden>
-                    <p class="wall-reminder">Please leave out confidential audition details, unpublished scripts, and personal information about other people.</p>
+                    <p class="wall-reminder">Please leave out confidential audition details, unpublished scripts, personal information about other people, and cursing.</p>
                     <div class="wall-fields">
                         <label>First name <span>optional</span>
                             <input type="text" name="firstName" maxlength="40" autocomplete="given-name">
@@ -217,7 +217,7 @@
                 </form>
                 <div class="wall-thanks" data-wall-thanks hidden>
                     <p class="wall-thanks-title">Your story is now part of something bigger.</p>
-                    <p>Thank you for sharing your experience. Your story will join the public wall once reviewed.</p>
+                    <p>Thank you for sharing your experience. Your story is on the wall now. Open it to read the whole thing.</p>
                     <button class="btn btn-ghost" type="button" data-wall-again>Write another story</button>
                 </div>
             </div>
@@ -226,15 +226,6 @@
             <noscript>
                 <p class="wall-noscript">Every actor has a story. Enable JavaScript to write yours and watch the living wall.</p>
             </noscript>
-        </section>
-
-        <section class="wall-handoff" id="wall-handoff" aria-label="From shared stories to your journey">
-            <div class="handoff-inner">
-                <p>Different stories.</p>
-                <p>Different journeys.</p>
-                <p>The same love for the craft.</p>
-                <h2>Your career is more than the roles you book.</h2>
-            </div>
         </section>
 
         <section id="work" class="chapter work">
@@ -703,11 +694,12 @@
         </div>
     </dialog>
 
-    <script src="assets/homepage-assets.js?v=20261223o"></script>
+    <script src="assets/homepage-assets.js?v=20261223p"></script>
     <script src="assets/vendor/gsap.min.js"></script>
     <script src="assets/vendor/ScrollTrigger.min.js"></script>
     <script src="assets/cinematic.js?v=20261223z"></script>
-    <script src="assets/living-wall.js?v=20261223ag"></script>
+    <script src="assets/story-language.js?v=20261223al"></script>
+    <script src="assets/living-wall.js?v=20261223am"></script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </body>
 </html>

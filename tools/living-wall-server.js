@@ -11,6 +11,7 @@ const DATA_DIR = path.join(ROOT, "data");
 const STORE_PATH = path.join(DATA_DIR, "wall-store.json");
 const PASSWORD_PATH = path.join(DATA_DIR, "admin-password.txt");
 const SEED_PATH = path.join(ROOT, "assets", "living-wall-stories.json");
+const language = require("../assets/story-language.js");
 const PORT = Number(process.env.PORT || 4173);
 const sessions = new Map();
 const hits = new Map();
@@ -98,7 +99,7 @@ function readBody(req) {
     let size = 0;
     req.on("data", function (chunk) {
       size += chunk.length;
-      if (size > 20000) {
+      if (size > 1000000) {
         reject(new Error("too large"));
         req.destroy();
         return;
@@ -132,6 +133,15 @@ function rateLimited(ip) {
 
 function cleanText(value, max) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function cleanStory(value) {
+  return String(value || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
 }
 
 function cookieToken(req) {
@@ -170,26 +180,32 @@ async function handleApi(req, res) {
     if (rateLimited(clientIp(req))) return send(res, 429, { ok: false, error: "Please try again later." });
     const body = await readBody(req);
     if (body.website) return send(res, 400, { ok: false, error: "Rejected." });
-    const story = cleanText(body.story, 1000);
-    if (story.length < 12 || story.length > 1000) return send(res, 400, { ok: false, error: "Story length is invalid." });
+    const story = cleanStory(body.story);
+    if (story.length < 12) return send(res, 400, { ok: false, error: "Write a little more of your story before sharing." });
+    const firstName = cleanText(body.firstName, 40);
+    const location = cleanText(body.location, 60);
+    if (language.containsBlockedLanguage(story) || language.containsBlockedLanguage(firstName) || language.containsBlockedLanguage(location)) {
+      return send(res, 400, { ok: false, error: "Please rewrite your story without cursing or offensive language." });
+    }
     if (!body.consent) return send(res, 400, { ok: false, error: "Consent is required." });
     const email = cleanText(body.email, 120);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { ok: false, error: "Email is invalid." });
     const now = new Date().toISOString();
     const accents = ["turquoise", "folly", "gold"];
+    const anonymous = body.anonymous !== false || !firstName;
     const record = {
       id: "story-" + crypto.randomBytes(6).toString("hex"),
       text: story,
       excerpt: "",
       displayExcerpt: "",
-      firstName: cleanText(body.firstName, 40),
-      displayName: cleanText(body.firstName, 40),
-      location: cleanText(body.location, 60),
-      anonymous: body.anonymous !== false,
+      firstName: firstName,
+      displayName: firstName,
+      location: location,
+      anonymous: anonymous,
       email: email,
       submittedAt: now,
-      publishedAt: "",
-      status: "pending",
+      publishedAt: now,
+      status: "approved",
       featured: false,
       accent: accents[Math.floor(Math.random() * accents.length)],
       illustrative: false,
@@ -201,7 +217,7 @@ async function handleApi(req, res) {
     const store = readStore();
     store.stories.unshift(record);
     writeStore(store);
-    return send(res, 200, { ok: true, id: record.id });
+    return send(res, 200, { ok: true, id: record.id, story: publicStory(record) });
   }
 
   if (req.method === "POST" && url.pathname === "/api/wall/removals") {

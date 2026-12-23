@@ -45,12 +45,19 @@
         }
         show(story);
       }
+      function localStories() {
+        try { return JSON.parse(localStorage.getItem("at-living-published") || "[]"); }
+        catch (err) { return []; }
+      }
+      function withLocal(stories) {
+        return (stories || []).concat(localStories());
+      }
       fetch("/api/wall/stories").then(function (response) {
         if (!response.ok) throw new Error("no api");
         return response.json();
-      }).then(function (data) { fromList(data.stories); }).catch(function () {
+      }).then(function (data) { fromList(withLocal(data.stories)); }).catch(function () {
         fetch("../assets/living-wall-stories.json").then(function (response) { return response.json(); }).then(function (data) {
-          fromList(data.stories);
+          fromList(withLocal(data.stories));
         });
       });
     </script>

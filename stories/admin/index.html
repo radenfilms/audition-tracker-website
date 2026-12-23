@@ -22,7 +22,7 @@
 <body class="cinematic-home">
     <main>
         <h1>Living wall moderation</h1>
-        <p class="meta">Private review for submitted actor stories. Original wording stays unchanged unless you record a separate approved excerpt.</p>
+        <p class="meta">Stories publish immediately. Use this page to feature a story or remove one from the wall. Original wording stays unchanged unless you record a separate excerpt.</p>
         <form id="login-form">
             <label>Admin password
                 <input type="password" name="password" autocomplete="current-password" required>
@@ -91,7 +91,7 @@
             "<div class='row'></div>";
           article.querySelector(".meta").textContent = story.status + " · " + (story.submittedAt || "") + (story.illustrative ? " · illustrative" : "");
           article.querySelector("p:nth-of-type(2)").textContent = story.text;
-          article.querySelector(".preview").textContent = "Wall preview: " + (story.excerpt || story.text.slice(0, 140)) + " — " + credit(story);
+          article.querySelector(".preview").textContent = "Wall preview shows the opening lines of the full story. — " + credit(story);
           article.querySelector("[data-field='displayName']").value = story.displayName || "";
           article.querySelector("[data-field='location']").value = story.location || "";
           article.querySelector("[data-field='excerpt']").value = story.excerpt || "";
