@@ -25,8 +25,9 @@
     inView: true,
     reading: false,
     submitting: false,
-    mouseX: 0,
-    mouseY: 0,
+    pointerX: 0,
+    pointerY: 0,
+    pointerActive: false,
     scrollProgress: 0,
     lastFrame: 0,
     rotateAt: 0
@@ -69,23 +70,36 @@
     return 8;
   }
 
-  function slots() {
-    if (mobileMq.matches) {
-      return [
-        { x: 0.04, y: 0.105 },
-        { x: 0.38, y: 0.84 }
-      ];
+  function coreBox() {
+    const box = root.querySelector("[data-wall-core]").getBoundingClientRect();
+    const rootBox = root.getBoundingClientRect();
+    return {
+      left: box.left - rootBox.left - 16,
+      right: box.right - rootBox.left + 16,
+      top: box.top - rootBox.top - 10,
+      bottom: Math.min(box.bottom - rootBox.top + 8, rootBox.height - 8)
+    };
+  }
+
+  function overlapsCore(x, y, w, h, core) {
+    return x < core.right && x + w > core.left && y < core.bottom && y + h > core.top;
+  }
+
+  function separateFromCore(card, w, h, width, height) {
+    const core = coreBox();
+    let guard = 0;
+    while (overlapsCore(card.anchorX, card.anchorY, w, h, core) && guard < 24) {
+      const cx = card.anchorX + w / 2;
+      const cy = card.anchorY + h / 2;
+      const dx = cx - width / 2;
+      const dy = cy - height / 2;
+      const length = Math.hypot(dx, dy) || 1;
+      card.anchorX += (dx / length) * 10;
+      card.anchorY += (dy / length) * 10;
+      guard += 1;
     }
-    return [
-      { x: 0.03, y: 0.16 },
-      { x: 0.74, y: 0.15 },
-      { x: 0.02, y: 0.40 },
-      { x: 0.76, y: 0.38 },
-      { x: 0.03, y: 0.64 },
-      { x: 0.74, y: 0.62 },
-      { x: 0.03, y: 0.82 },
-      { x: 0.72, y: 0.82 }
-    ];
+    card.anchorX = Math.max(12, Math.min(width - w - 16, card.anchorX));
+    card.anchorY = Math.max(78, Math.min(height - h - 22, card.anchorY));
   }
 
   function weight(story, genuineCount) {
@@ -121,14 +135,21 @@
   function placeCard(card, index) {
     const width = root.clientWidth;
     const height = Math.min(root.clientHeight, window.innerHeight);
-    const slot = slots()[index % slots().length];
     const w = card.el.offsetWidth || 180;
     const h = card.el.offsetHeight || 90;
+    const total = mobileMq.matches ? 2 : 8;
+    const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + (mobileMq.matches ? 0.7 : 0.22);
+    const ring = mobileMq.matches ? 0.36 : 0.33 + (index % 3) * 0.035;
+    const cx = width / 2 + Math.cos(angle) * width * ring;
+    const cy = height / 2 + Math.sin(angle) * height * (ring + 0.02);
     card.slot = index;
-    card.anchorX = Math.max(10, Math.min(width - w - 12, slot.x * width));
-    card.anchorY = Math.max(78, Math.min(height - h - 18, slot.y * height));
+    card.anchorX = cx - w / 2;
+    card.anchorY = cy - h / 2;
+    separateFromCore(card, w, h, width, height);
     card.x = card.anchorX;
     card.y = card.anchorY;
+    card.attractX = card.attractX || 0;
+    card.attractY = card.attractY || 0;
     const cardMid = card.anchorX + w / 2;
     card.el.classList.toggle("tail-right", cardMid < width / 2);
     card.el.classList.toggle("tail-left", cardMid >= width / 2);
@@ -192,14 +213,33 @@
       const h = card.el.offsetHeight || 90;
       if (card.anchorX == null) placeCard(card, index);
       const drift = moving && !card.held ? 1 : 0;
-      const amp = mobileMq.matches ? 6 : 14;
+      const amp = mobileMq.matches ? 6 : 8;
       card.x = card.anchorX + Math.sin(now / 2400 + card.seed) * amp * drift * card.depth;
       card.y = card.anchorY + Math.cos(now / 2800 + card.seed) * amp * 0.8 * drift * card.depth;
       if (moving && !card.held) card.rot += card.spin * dt * 4;
       card.x = Math.max(8, Math.min(width - w - 8, card.x));
       card.y = Math.max(72, Math.min(height - h - 10, card.y));
-      const parallaxX = mobileMq.matches ? 0 : state.mouseX * 14 * card.depth;
-      const parallaxY = mobileMq.matches ? 0 : state.mouseY * 10 * card.depth;
+      let targetAttractX = 0;
+      let targetAttractY = 0;
+      if (!mobileMq.matches && state.pointerActive && !card.held && !confirming) {
+        const cx = card.x + w / 2;
+        const cy = card.y + h / 2;
+        const dx = state.pointerX - cx;
+        const dy = state.pointerY - cy;
+        const dist = Math.hypot(dx, dy);
+        const reach = 320;
+        if (dist < reach && dist > 8) {
+          const pull = (1 - dist / reach) * 64 * card.depth;
+          targetAttractX = (dx / dist) * pull;
+          targetAttractY = (dy / dist) * pull;
+        }
+      }
+      card.attractX += (targetAttractX - (card.attractX || 0)) * 0.22;
+      card.attractY += (targetAttractY - (card.attractY || 0)) * 0.22;
+      if (overlapsCore(card.x + card.attractX, card.y + card.attractY, w, h, coreBox())) {
+        card.attractX *= 0.35;
+        card.attractY *= 0.35;
+      }
       const pushX = (card.anchorX + w / 2 - width / 2) * outward * 0.7;
       const pushY = (card.anchorY + h / 2 - height / 2) * outward * 0.45;
       const scale = (0.9 + card.depth * 0.12) * (1 + outward * 0.12);
@@ -207,7 +247,7 @@
       card.x = Math.max(10, Math.min(width - visualW - 12, card.x));
       const fade = confirming ? 0.28 : 1;
       card.el.style.opacity = String(Math.max(0, 1 - outward * 1.15) * (card.depth < 0.6 ? 0.78 : 1) * fade);
-      card.el.style.transform = "translate3d(" + (card.x + parallaxX + pushX) + "px," + (card.y + parallaxY + pushY) + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
+      card.el.style.transform = "translate3d(" + (card.x + card.attractX + pushX) + "px," + (card.y + card.attractY + pushY) + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
     });
 
     if (moving && now > state.rotateAt) {
@@ -462,8 +502,12 @@
 
     root.addEventListener("pointermove", function (event) {
       const box = root.getBoundingClientRect();
-      state.mouseX = ((event.clientX - box.left) / box.width - 0.5) * 2;
-      state.mouseY = ((event.clientY - box.top) / box.height - 0.5) * 2;
+      state.pointerX = event.clientX - box.left;
+      state.pointerY = event.clientY - box.top;
+      state.pointerActive = true;
+    });
+    root.addEventListener("pointerleave", function () {
+      state.pointerActive = false;
     });
 
     if ("IntersectionObserver" in window) {
