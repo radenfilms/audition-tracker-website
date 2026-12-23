@@ -622,22 +622,12 @@
       observer.observe(root);
     }
 
-    const handoff = document.querySelector(".wall-handoff");
-    const handoffLines = handoff ? Array.prototype.slice.call(handoff.querySelectorAll("p, h2")) : [];
-
     function updateScroll() {
       const box = root.getBoundingClientRect();
       const progress = Math.min(1, Math.max(0, -box.top / Math.max(Math.min(box.height, window.innerHeight), 1)));
       state.scrollProgress = reduceMotion ? 0 : progress;
       root.classList.toggle("is-leaving", progress > 0.18);
       root.querySelector("[data-wall-core]").style.opacity = String(Math.max(0, 1 - progress * 1.35));
-      if (!handoff || reduceMotion) {
-        handoffLines.forEach(function (line) { line.classList.add("is-visible"); });
-        return;
-      }
-      handoffLines.forEach(function (line) {
-        line.classList.toggle("is-visible", line.getBoundingClientRect().top < window.innerHeight * 0.82);
-      });
     }
 
     window.addEventListener("scroll", updateScroll, { passive: true });
