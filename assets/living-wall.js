@@ -129,6 +129,9 @@
     card.anchorY = Math.max(78, Math.min(height - h - 18, slot.y * height));
     card.x = card.anchorX;
     card.y = card.anchorY;
+    const cardMid = card.anchorX + w / 2;
+    card.el.classList.toggle("tail-right", cardMid < width / 2);
+    card.el.classList.toggle("tail-left", cardMid >= width / 2);
   }
 
   function renderCard(story, index, total) {
