@@ -91,10 +91,17 @@
 }
 .wall-card p {
   margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   font-family: Fraunces, Georgia, serif;
   font-size: 1.02rem;
   line-height: 1.35;
   font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   text-shadow: 0 2px 16px rgba(8, 12, 14, 0.92), 0 0 2px rgba(8, 12, 14, 0.8);
 }
 .wall-card .wall-credit {
@@ -140,7 +147,20 @@
   margin: 0 auto;
   padding: calc(var(--nav-h) + 1.4rem) 1.1rem 4.5rem;
   text-align: center;
+  pointer-events: none;
   background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.62) 0%, rgba(8, 12, 14, 0.28) 62%, transparent 78%);
+}
+.wall-core .wall-write,
+.wall-core .wall-actions,
+.wall-core .wall-confirm,
+.wall-core .wall-thanks,
+.wall-core .wall-error,
+.wall-core a,
+.wall-core button,
+.wall-core textarea,
+.wall-core input,
+.wall-core label {
+  pointer-events: auto;
 }
 .living-wall.hero h1 {
   margin: 0;
@@ -175,6 +195,11 @@
 }
 .wall-draft p {
   margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   font-family: Fraunces, Georgia, serif;
   font-size: clamp(1rem, 2.2vw, 1.2rem);
   line-height: 1.35;
@@ -190,7 +215,9 @@
 .wall-write textarea {
   width: 100%;
   min-height: 3.4rem;
+  max-height: 10.5rem;
   resize: none;
+  overflow: auto;
   border: 0;
   border-bottom: 1px solid rgba(245, 245, 242, 0.28);
   background: transparent;
@@ -202,10 +229,9 @@
 .wall-write textarea::placeholder { color: rgba(191, 201, 205, 0.8); }
 .wall-write textarea:focus { border-bottom-color: #1de9b6; }
 
-.wall-count {
-  margin: 0.4rem 0 0;
-  color: #bfc9cd;
-  font-size: 0.8rem;
+.wall-core > .wall-error {
+  margin: 0.55rem 0 0;
+  text-align: center;
 }
 
 .wall-actions { justify-content: center; }
@@ -346,6 +372,8 @@
 
 .wall-reader {
   width: min(40rem, calc(100% - 1.5rem));
+  max-height: min(84vh, 44rem);
+  overflow: auto;
   border: 1px solid rgba(245, 245, 242, 0.16);
   border-radius: 1.2rem;
   background: #101719;
@@ -391,7 +419,7 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
 .living-wall.is-leaving .wall-core { opacity: 0; transform: translateY(-12px); }
 .living-wall.is-submitting .wall-actions,
 .living-wall.is-submitting .wall-write,
-.living-wall.is-submitting .wall-count { opacity: 0; }
+.living-wall.is-submitting .wall-error { opacity: 0; }
 
 @media (max-width: 900px) {
   .wall-core {

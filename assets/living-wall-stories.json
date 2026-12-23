@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "maxChars": 1000,
   "termsVersion": "2026-12-23",
   "submitEndpoint": "https://formsubmit.co/ajax/info@auditiontracker.co.uk",
   "stories": [
