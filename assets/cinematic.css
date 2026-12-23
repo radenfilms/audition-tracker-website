@@ -273,16 +273,19 @@ h1, h2, h3, .display {
 .work-intro {
   min-height: 100svh;
   display: grid;
-  align-items: center;
-  padding: calc(var(--nav-h) + 2rem) 0 4rem;
+  place-items: center;
+  padding: 0;
 }
 .work-intro-copy {
   width: min(1180px, calc(100% - 2.5rem));
   margin: 0 auto;
+  text-align: center;
 }
 .work-intro h2 {
   font-size: clamp(2.4rem, 6vw, 5rem);
-  max-width: 14ch;
+  max-width: 18ch;
+  margin: 0 auto;
+  text-wrap: balance;
 }
 .work-pin {
   min-height: 100svh;
@@ -743,7 +746,7 @@ h1, h2, h3, .display {
     height: 68svh;
     transform: none;
   }
-  .work-intro { min-height: 100svh; padding-top: calc(var(--nav-h) + 1.5rem); }
+  .work-intro { min-height: 100svh; padding: 0; }
   .work-pin.work-motion { min-height: 100svh; }
   .work-pin.work-motion .work-slides,
   .work-pin.work-motion .work-slide {
