@@ -87,7 +87,14 @@
       if (!event.target.closest(".nav-more")) closeMore();
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") closeMore();
+      if (event.key === "Escape") {
+        closeMore();
+        if (links && links.classList.contains("is-open") && toggle) {
+          links.classList.remove("is-open");
+          toggle.setAttribute("aria-expanded", "false");
+          toggle.focus();
+        }
+      }
     });
     document.querySelectorAll(".nav-more a").forEach(function (link) {
       link.addEventListener("click", closeMore);
@@ -259,7 +266,7 @@
         const caption = slide.querySelector(".work-line");
         gsap.set(slide, { opacity: index === 0 ? 1 : 0 });
         if (caption) gsap.set(caption, { opacity: index === 0 ? 1 : 0 });
-        if (image) gsap.set(image, { scale: 1.12, transformOrigin: "50% 45%" });
+        if (image) gsap.set(image, { scale: 1.16, transformOrigin: "50% 45%" });
       });
 
       const hold = 0.56;
@@ -273,9 +280,13 @@
             return desktopMq.matches ? "+=330%" : "+=265%";
           },
           pin: true,
+          pinSpacing: true,
           scrub: 1.15,
           anticipatePin: 1,
-          invalidateOnRefresh: true
+          invalidateOnRefresh: true,
+          onRefresh: function (self) {
+            if (self.pin) self.pin.style.width = "100%";
+          }
         }
       });
 
@@ -283,7 +294,7 @@
         const image = slide.querySelector("img");
         const at = index * (hold + dissolve);
         if (image) {
-          timeline.fromTo(image, { scale: 1.12 }, { scale: 1.02, duration: hold + dissolve }, at);
+          timeline.fromTo(image, { scale: 1.16 }, { scale: 1.06, duration: hold + dissolve }, at);
         }
         if (index === 0) return;
         const caption = slide.querySelector(".work-line");

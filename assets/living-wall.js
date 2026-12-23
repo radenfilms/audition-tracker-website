@@ -113,6 +113,26 @@
     return x < core.right && x + w > core.left && y < core.bottom && y + h > core.top;
   }
 
+  function keepOutOfCore(x, y, w, h, width, height) {
+    const core = coreBox();
+    if (!overlapsCore(x, y, w, h, core)) return { x: x, y: y };
+    const spots = [
+      { x: core.left - w - 12, y: y },
+      { x: core.right + 12, y: y },
+      { x: x, y: core.top - h - 12 },
+      { x: x, y: core.bottom + 12 }
+    ];
+    let best = null;
+    spots.forEach(function (spot) {
+      const nx = Math.max(14, Math.min(width - w - 14, spot.x));
+      const ny = Math.max(72, Math.min(height - h - 52, spot.y));
+      if (overlapsCore(nx, ny, w, h, core)) return;
+      const dist = Math.hypot(nx - x, ny - y);
+      if (!best || dist < best.dist) best = { x: nx, y: ny, dist: dist };
+    });
+    return best || { x: Math.max(14, core.left - w - 12), y: Math.max(72, core.top - h - 12) };
+  }
+
   function separateFromCore(card, w, h, width, height) {
     const core = coreBox();
     let guard = 0;
@@ -162,7 +182,7 @@
 
   function placeCard(card, index) {
     const width = root.clientWidth;
-    const height = Math.min(root.clientHeight, window.innerHeight);
+    const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
     const w = card.el.offsetWidth || 180;
     const h = card.el.offsetHeight || 90;
     const total = mobileMq.matches ? 2 : 8;
@@ -172,13 +192,17 @@
     const cy = height / 2 + Math.sin(angle) * height * (ring + 0.02);
     card.slot = index;
     if (mobileMq.matches) {
-      card.anchorX = index === 0 ? 12 : Math.max(12, width - w - 14);
-      card.anchorY = index === 0 ? 78 : Math.max(78, height - h - 78);
+      const core = coreBox();
+      card.anchorX = index === 0 ? 14 : Math.max(14, width - w - 16);
+      card.anchorY = Math.max(core.bottom + 8, height - h - 78);
+      card.anchorY = Math.min(card.anchorY, Math.max(78, height - h - 56));
     } else {
       card.anchorX = cx - w / 2;
       card.anchorY = cy - h / 2;
+      separateFromCore(card, w, h, width, height);
+      card.anchorX = Math.max(18, Math.min(width - w - 18, card.anchorX));
+      card.anchorY = Math.max(84, Math.min(height - h - 28, card.anchorY));
     }
-    separateFromCore(card, w, h, width, height);
     card.x = card.anchorX;
     card.y = card.anchorY;
     card.attractX = card.attractX || 0;
@@ -237,7 +261,7 @@
     state.lastFrame = now;
     const moving = !state.paused && state.inView && !state.reading && !document.hidden;
     const width = root.clientWidth;
-    const height = Math.min(root.clientHeight, window.innerHeight);
+    const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
     const outward = state.scrollProgress;
     const confirming = root.classList.contains("is-confirming");
     let targetDriftX = 0;
@@ -258,8 +282,8 @@
       card.x = card.anchorX + Math.sin(now / 2400 + card.seed) * amp * drift * card.depth;
       card.y = card.anchorY + Math.cos(now / 2800 + card.seed) * amp * 0.8 * drift * card.depth;
       if (moving && !card.held) card.rot += card.spin * dt * 4;
-      card.x = Math.max(8, Math.min(width - w - 8, card.x));
-      card.y = Math.max(72, Math.min(height - h - 10, card.y));
+      card.x = Math.max(12, Math.min(width - w - 12, card.x));
+      card.y = Math.max(72, Math.min(height - h - 14, card.y));
       let targetAttractX = 0;
       let targetAttractY = 0;
       if (!mobileMq.matches && state.pointerActive && !card.held && !confirming) {
@@ -285,12 +309,18 @@
       const pushY = (card.anchorY + h / 2 - height / 2) * outward * 0.45;
       const scale = (0.9 + card.depth * 0.12) * (1 + outward * 0.12);
       const visualW = w * scale;
-      card.x = Math.max(10, Math.min(width - visualW - 12, card.x));
-      const fade = confirming ? 0.28 : 1;
+      const fade = confirming ? 0 : 1;
       card.el.style.opacity = String(Math.max(0, 1 - outward * 1.15) * (card.depth < 0.6 ? 0.78 : 1) * fade);
       const driftX = mobileMq.matches ? 0 : state.driftX * card.depth;
       const driftY = mobileMq.matches ? 0 : state.driftY * card.depth;
-      card.el.style.transform = "translate3d(" + (card.x + card.attractX + driftX + pushX) + "px," + (card.y + card.attractY + driftY + pushY) + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
+      let drawX = Math.max(14, Math.min(width - w - 14, card.x + card.attractX + driftX + pushX));
+      let drawY = Math.max(70, Math.min(height - h - 52, card.y + card.attractY + driftY + pushY));
+      if (!mobileMq.matches) {
+        const clear = keepOutOfCore(drawX, drawY, w + 8, h + 8, width, height);
+        drawX = clear.x;
+        drawY = Math.min(clear.y, height - h - 52);
+      }
+      card.el.style.transform = "translate3d(" + drawX + "px," + drawY + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
     });
 
     if (moving && now > state.rotateAt) {
@@ -549,6 +579,7 @@
       }
       confirmForm.hidden = false;
       root.classList.add("is-confirming");
+      updateScroll();
       shareBtn.disabled = true;
       showError("");
       confirmForm.scrollIntoView({ block: "nearest" });
@@ -557,6 +588,7 @@
     root.querySelector("[data-wall-back]").addEventListener("click", function () {
       confirmForm.hidden = true;
       root.classList.remove("is-confirming");
+      updateScroll();
       showError("");
       updateDraft();
       input.focus();
@@ -625,9 +657,10 @@
     function updateScroll() {
       const box = root.getBoundingClientRect();
       const progress = Math.min(1, Math.max(0, -box.top / Math.max(Math.min(box.height, window.innerHeight), 1)));
-      state.scrollProgress = reduceMotion ? 0 : progress;
-      root.classList.toggle("is-leaving", progress > 0.18);
-      root.querySelector("[data-wall-core]").style.opacity = String(Math.max(0, 1 - progress * 1.35));
+      const locked = root.classList.contains("is-confirming") || root.classList.contains("is-submitting");
+      state.scrollProgress = reduceMotion || locked ? 0 : progress;
+      root.classList.toggle("is-leaving", !locked && progress > 0.18);
+      root.querySelector("[data-wall-core]").style.opacity = locked ? "1" : String(Math.max(0, 1 - progress * 1.35));
     }
 
     window.addEventListener("scroll", updateScroll, { passive: true });
@@ -643,6 +676,14 @@
       });
     }
   }
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () {
+      if (state.cards.length) rebuildWall();
+    }, 160);
+  });
 
   loadStories().then(function () {
     bind();

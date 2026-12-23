@@ -79,13 +79,14 @@ window.AT_HOME_ASSETS = {
     mobileFocal: "50% 62%"
   },
   screens: {
-    home: { src: "assets/Screenshots/v25-home.jpg", alt: "Audition Tracker Home screen with upcoming auditions", w: 720, h: 1557 },
-    auditions: { src: "assets/Screenshots/v25-auditions.jpg", alt: "Auditions list with search, attachments and status", w: 720, h: 1557 },
-    calendar: { src: "assets/Screenshots/v25-calendar.jpg", alt: "Calendar with Month and Agenda views", w: 720, h: 1557 },
-    stats: { src: "assets/Screenshots/v25-stats.jpg", alt: "Statistics page with booking rate and charts", w: 720, h: 1557 },
-    financials: { src: "assets/Screenshots/v25-financials.jpg", alt: "Financials page for income, expenses and reports", w: 720, h: 1557 },
-    measurements: { src: "assets/Screenshots/v25-measurements.jpg", alt: "Measurements page for casting and fittings", w: 720, h: 1557 },
-    toolkit: { src: "assets/Screenshots/v25-toolkit.jpg", alt: "Actor Toolkit with Financials, Measurements and more", w: 720, h: 1557 },
+    home: { src: "assets/Screenshots/home.jpg", alt: "Audition Tracker Home screen with upcoming auditions", w: 470, h: 980 },
+    auditions: { src: "assets/Screenshots/auditions.jpg", alt: "Auditions list with status, dates and attachments", w: 470, h: 980 },
+    calendar: { src: "assets/Screenshots/calendar.jpg", alt: "Calendar with Month and Agenda views", w: 470, h: 1024 },
+    stats: { src: "assets/Screenshots/stats.jpg", alt: "Statistics page with booking rate and outcome chart", w: 470, h: 980 },
+    statsActivity: { src: "assets/Screenshots/stats-activity.jpg", alt: "Statistics page with monthly activity and sources", w: 470, h: 1024 },
+    contacts: { src: "assets/Screenshots/contacts.jpg", alt: "Contacts page with booking history for each casting contact", w: 470, h: 968 },
+    financials: { src: "assets/Screenshots/financials.jpg", alt: "Financials page for income, expenses and reports", w: 1206, h: 2622 },
+    measurements: { src: "assets/Screenshots/measurements.jpg", alt: "Measurements page for casting and fittings", w: 1206, h: 2622 },
     connectDashboard: {
       src: "assets/cinematic/connect-dashboard.webp",
       alt: "Audition Tracker Connect Requests dashboard with demo tour requests and live statuses",
@@ -99,7 +100,7 @@ window.AT_HOME_ASSETS = {
       title: "The Professional",
       description: "A short film about treating the work as a craft, even on the days nobody is watching.",
       poster: "assets/cinematic/stories/the-professional.webp",
-      audio: "assets/cinematic/stories/the-professional.mp3?v=20261223b",
+      audio: "assets/cinematic/stories/the-professional.mp3?v=20261223c",
       video: null,
       status: "audio"
     },
