@@ -148,7 +148,7 @@
   padding: calc(var(--nav-h) + 1.4rem) 1.1rem 4.5rem;
   text-align: center;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.62) 0%, rgba(8, 12, 14, 0.28) 62%, transparent 78%);
+  background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.86) 0%, rgba(8, 12, 14, 0.58) 58%, transparent 80%);
 }
 .wall-core .wall-write,
 .wall-core .wall-actions,
@@ -265,7 +265,7 @@
   padding: 0.65rem 0.75rem;
   border: 1px solid rgba(245, 245, 242, 0.18);
   border-radius: 0.6rem;
-  background: rgba(8, 12, 14, 0.55);
+  background: #101719;
   color: #f5f5f2;
   font: inherit;
 }
@@ -329,8 +329,12 @@
 }
 .living-wall.is-confirming .wall-core {
   padding-bottom: 2.5rem;
-  background: rgba(8, 12, 14, 0.88);
+  background: #0c1214;
   border-radius: 1.4rem;
+}
+.living-wall.is-confirming .wall-stage {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .wall-reader {
@@ -385,9 +389,15 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
 .living-wall.is-submitting .wall-error { opacity: 0; }
 
 @media (max-width: 900px) {
+  .living-wall {
+    min-height: 100svh;
+    height: auto;
+    align-items: start;
+    padding-bottom: 10.5rem;
+  }
   .wall-core {
     width: calc(100% - 1.6rem);
-    padding: calc(var(--nav-h) + 0.8rem) 0 5.2rem;
+    padding: calc(var(--nav-h) + 0.8rem) 0.35rem 1.4rem;
   }
   .living-wall.hero h1 {
     font-size: clamp(2.15rem, 10vw, 3.1rem);
@@ -406,8 +416,10 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
       linear-gradient(180deg, rgba(8, 12, 14, 0.18), rgba(8, 12, 14, 0.28));
   }
   .wall-core {
-    background: linear-gradient(180deg, rgba(8, 12, 14, 0.18), rgba(8, 12, 14, 0.36) 32%, rgba(8, 12, 14, 0.36) 74%, rgba(8, 12, 14, 0.12));
+    background: linear-gradient(180deg, rgba(8, 12, 14, 0.55), rgba(8, 12, 14, 0.78) 28%, rgba(8, 12, 14, 0.78) 78%, rgba(8, 12, 14, 0.2));
+    border-radius: 1.1rem;
   }
+  .living-wall .scroll-cue { display: none; }
   .wall-motion-toggle { left: 0.8rem; bottom: 0.9rem; }
   .living-wall.keyboard-open .wall-core {
     padding-bottom: 1rem;

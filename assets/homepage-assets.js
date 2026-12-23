@@ -79,12 +79,12 @@ window.AT_HOME_ASSETS = {
     mobileFocal: "50% 62%"
   },
   screens: {
-    home: { src: "assets/Screenshots/home.jpg", alt: "Audition Tracker Home screen with upcoming auditions", w: 470, h: 1024 },
-    auditions: { src: "assets/Screenshots/auditions.jpg", alt: "Auditions list with status, dates and attachments", w: 470, h: 1024 },
+    home: { src: "assets/Screenshots/home.jpg", alt: "Audition Tracker Home screen with upcoming auditions", w: 470, h: 980 },
+    auditions: { src: "assets/Screenshots/auditions.jpg", alt: "Auditions list with status, dates and attachments", w: 470, h: 980 },
     calendar: { src: "assets/Screenshots/calendar.jpg", alt: "Calendar with Month and Agenda views", w: 470, h: 1024 },
-    stats: { src: "assets/Screenshots/stats.jpg", alt: "Statistics page with booking rate and outcome chart", w: 470, h: 1024 },
+    stats: { src: "assets/Screenshots/stats.jpg", alt: "Statistics page with booking rate and outcome chart", w: 470, h: 980 },
     statsActivity: { src: "assets/Screenshots/stats-activity.jpg", alt: "Statistics page with monthly activity and sources", w: 470, h: 1024 },
-    contacts: { src: "assets/Screenshots/contacts.jpg", alt: "Contacts page with booking history for each casting contact", w: 470, h: 1024 },
+    contacts: { src: "assets/Screenshots/contacts.jpg", alt: "Contacts page with booking history for each casting contact", w: 470, h: 968 },
     financials: { src: "assets/Screenshots/financials.jpg", alt: "Financials page for income, expenses and reports", w: 1206, h: 2622 },
     measurements: { src: "assets/Screenshots/measurements.jpg", alt: "Measurements page for casting and fittings", w: 1206, h: 2622 },
     connectDashboard: {
