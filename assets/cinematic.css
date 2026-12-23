@@ -429,7 +429,10 @@ h1, h2, h3, .display {
   margin: 0 auto;
   background: transparent;
 }
-.phone img { width: 100%; }
+.phone img {
+  width: 100%;
+  border-radius: 1.4rem;
+}
 .promise {
   display: flex;
   gap: 1.2rem;
@@ -478,6 +481,7 @@ h1, h2, h3, .display {
 .screen-pair img {
   width: min(160px, 42%);
   border: 1px solid var(--line);
+  border-radius: 1rem;
 }
 .gold-rule { color: var(--gold); }
 
@@ -639,6 +643,7 @@ h1, h2, h3, .display {
   margin-top: 1.5rem;
 }
 .shot-row figure { margin: 0; }
+.shot-row img { border-radius: 1rem; }
 .shot-row figcaption {
   margin-top: 0.45rem;
   color: var(--text-dim);
