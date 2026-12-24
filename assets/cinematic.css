@@ -534,7 +534,7 @@ h1, h2, h3, .display {
   text-align: left;
   cursor: pointer;
 }
-.story-card img { aspect-ratio: 9 / 16; object-fit: cover; width: 100%; }
+.story-card img { aspect-ratio: 9 / 16; object-fit: cover; object-position: 50% 18%; width: 100%; }
 .story-card strong {
   display: block;
   margin-top: 0.7rem;
@@ -745,7 +745,7 @@ h1, h2, h3, .display {
   cursor: default;
 }
 .story-poster-button:not(:disabled) { cursor: pointer; }
-.story-modal img { width: 100%; max-height: 62vh; object-fit: cover; display: block; }
+.story-modal img { width: 100%; max-height: 62vh; object-fit: cover; object-position: 50% 12%; display: block; }
 .story-modal audio {
   width: 100%;
   margin: 0.4rem 0 0.8rem;
@@ -891,7 +891,7 @@ h1, h2, h3, .display {
     gap: 0.85rem;
     padding-top: 1.2rem;
   }
-  .story-card img { max-height: 38svh; }
+  .story-card img { max-height: 38svh; object-position: 50% 10%; }
   .story-card strong { font-size: 1.22rem; }
   .laptop { max-width: none; }
   .connect-devices .phone { width: min(210px, 58vw); }

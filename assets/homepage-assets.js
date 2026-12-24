@@ -99,7 +99,7 @@ window.AT_HOME_ASSETS = {
       id: "the-professional",
       title: "The Professional",
       description: "A short film about treating the work as a craft, even on the days nobody is watching.",
-      poster: "assets/cinematic/stories/the-professional.webp",
+      poster: "assets/cinematic/stories/the-professional.webp?v=20261224h",
       audio: "assets/cinematic/stories/the-professional.mp3?v=20261223c",
       video: null,
       status: "audio"
@@ -108,7 +108,7 @@ window.AT_HOME_ASSETS = {
       id: "rejection",
       title: "The Rejection That Wasn’t a Rejection",
       description: "A short film about the audition that did not book, and the door it still left open.",
-      poster: "assets/cinematic/stories/rejection-that-wasnt.webp",
+      poster: "assets/cinematic/stories/rejection-that-wasnt.webp?v=20261224h",
       video: null,
       status: "preview"
     },
@@ -116,15 +116,15 @@ window.AT_HOME_ASSETS = {
       id: "switch-off",
       title: "The Actor Who Couldn’t Switch Off",
       description: "A short film about carrying a scene home, and learning when to put it down.",
-      poster: "assets/cinematic/stories/couldnt-switch-off.webp",
+      poster: "assets/cinematic/stories/couldnt-switch-off.webp?v=20261224h",
       video: null,
       status: "preview"
     },
     {
       id: "type",
-      title: "The Actor Who Didn’t Know His Type",
+      title: "The Actor Who Didn’t Know Her Type",
       description: "A short film about seeing the roles you keep being asked to play.",
-      poster: "assets/cinematic/stories/didnt-know-his-type.webp",
+      poster: "assets/cinematic/stories/didnt-know-his-type.webp?v=20261224h",
       video: null,
       status: "preview"
     },
@@ -132,7 +132,7 @@ window.AT_HOME_ASSETS = {
       id: "bad-year",
       title: "The Actor Who Thought It Was a Bad Year",
       description: "A short film about a year that felt empty until the work was counted properly.",
-      poster: "assets/cinematic/stories/thought-it-was-a-bad-year.webp",
+      poster: "assets/cinematic/stories/thought-it-was-a-bad-year.webp?v=20261224h",
       video: null,
       status: "preview"
     },
@@ -140,7 +140,7 @@ window.AT_HOME_ASSETS = {
       id: "waiting",
       title: "The Actor Who Was Waiting",
       description: "A short film about the quiet stretch between tapes, and choosing to stay ready.",
-      poster: "assets/cinematic/stories/who-was-waiting.webp",
+      poster: "assets/cinematic/stories/who-was-waiting.webp?v=20261224h",
       video: null,
       status: "preview"
     }
