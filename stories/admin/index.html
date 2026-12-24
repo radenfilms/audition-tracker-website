@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Living wall moderation - Audition Tracker</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="../../assets/cinematic.css?v=20261223w">
+    <style>
+        body { background: #080c0e; color: #f5f5f2; }
+        main { width: min(68rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 4rem; }
+        h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 500; }
+        input, select, textarea { width: 100%; margin: 0.3rem 0 0.8rem; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid rgba(245,245,242,0.2); background: #101719; color: #f5f5f2; font: inherit; }
+        .toolbar { display: grid; grid-template-columns: 1fr 12rem 12rem; gap: 0.7rem; }
+        article { border: 1px solid rgba(245,245,242,0.12); border-radius: 1rem; padding: 1rem; margin-top: 0.8rem; background: #101719; }
+        .meta { color: #bfc9cd; font-size: 0.9rem; }
+        .row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .preview { margin-top: 0.7rem; padding: 0.8rem; border-left: 3px solid #1de9b6; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="cinematic-home">
+    <main>
+        <h1>Between Auditions moderation</h1>
+        <p class="meta">New stories wait for review. Approve a story before it appears on the living wall or Between Auditions. Choose one approved story as Story of the Week.</p>
+        <p class="meta">Current Story of the Week: <strong data-week-current>None selected</strong></p>
+        <form id="login-form">
+            <label>Admin password
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button class="btn btn-primary" type="submit">Sign in</button>
+            <p class="meta" data-login-error hidden>That password was not accepted.</p>
+            <p class="meta" data-admin-offline hidden>Moderation needs the living wall server. Start it with <code>node tools/living-wall-server.js</code>.</p>
+        </form>
+        <section id="admin-app" class="hidden">
+            <div class="toolbar">
+                <label>Search
+                    <input type="search" id="search" placeholder="Story, name or location">
+                </label>
+                <label>Status
+                    <select id="status-filter">
+                        <option value="all">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="archived">Archived</option>
+                    </select>
+                </label>
+                <label>Featured
+                    <select id="featured-filter">
+                        <option value="all">All</option>
+                        <option value="yes">Featured</option>
+                    </select>
+                </label>
+            </div>
+            <div id="story-list"></div>
+            <h2>Removal requests</h2>
+            <div id="removal-list"></div>
+        </section>
+    </main>
+    <script>
+      const loginForm = document.getElementById("login-form");
+      const app = document.getElementById("admin-app");
+      const list = document.getElementById("story-list");
+      const removalList = document.getElementById("removal-list");
+      let store = { stories: [], removals: [] };
+
+      function credit(story) {
+        if (story.anonymous) return "Anonymous actor";
+        return story.displayName || story.firstName || "Anonymous actor";
+      }
+
+      function render() {
+        const query = document.getElementById("search").value.trim().toLowerCase();
+        const status = document.getElementById("status-filter").value;
+        const featured = document.getElementById("featured-filter").value;
+        list.innerHTML = "";
+        store.stories.filter(function (story) {
+          const hay = [story.text, story.displayName, story.firstName, story.location, story.id].join(" ").toLowerCase();
+          if (query && hay.indexOf(query) === -1) return false;
+          if (status !== "all" && story.status !== status) return false;
+          if (featured === "yes" && !story.featured) return false;
+          return true;
+        }).forEach(function (story) {
+          const article = document.createElement("article");
+          article.innerHTML =
+            "<p class='meta'></p><p></p><div class='preview'></div>" +
+            "<label>Display name<input data-field='displayName'></label>" +
+            "<label>Location<input data-field='location'></label>" +
+            "<label>Approved excerpt, optional<textarea data-field='excerpt' rows='2'></textarea></label>" +
+            "<label>Private notes<textarea data-field='adminNotes' rows='2'></textarea></label>" +
+            "<div class='row'></div>";
+          article.querySelector(".meta").textContent = story.status + " · " + (story.submittedAt || "") + (story.illustrative ? " · illustrative" : "");
+          article.querySelector("p:nth-of-type(2)").textContent = story.text;
+          article.querySelector(".preview").textContent = "Wall preview shows the opening lines of the full story. — " + credit(story);
+          article.querySelector("[data-field='displayName']").value = story.displayName || "";
+          article.querySelector("[data-field='location']").value = story.location || "";
+          article.querySelector("[data-field='excerpt']").value = story.excerpt || "";
+          article.querySelector("[data-field='adminNotes']").value = story.adminNotes || "";
+          const row = article.querySelector(".row");
+          [["approved", "Approve"], ["rejected", "Reject"], ["archived", "Remove from wall"], ["pending", "Return to pending"]].forEach(function (pair) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn btn-ghost";
+            button.textContent = pair[1];
+            button.addEventListener("click", function () { update(story.id, { status: pair[0] }); });
+            row.appendChild(button);
+          });
+          const feature = document.createElement("button");
+          feature.type = "button";
+          feature.className = "btn btn-ghost";
+          feature.textContent = story.featured ? "Unfeature" : "Feature";
+          feature.addEventListener("click", function () { update(story.id, { featured: !story.featured }); });
+          row.appendChild(feature);
+          if (story.status === "approved") {
+            const week = document.createElement("button");
+            week.type = "button";
+            week.className = "btn btn-ghost";
+            week.textContent = store.storyOfTheWeek === story.id ? "Story of the Week" : "Make Story of the Week";
+            week.addEventListener("click", function () {
+              fetch("/api/admin/story-of-the-week", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: story.id })
+              }).then(function (response) {
+                if (!response.ok) throw new Error("week");
+                return load();
+              });
+            });
+            row.appendChild(week);
+          }
+          const save = document.createElement("button");
+          save.type = "button";
+          save.className = "btn btn-primary";
+          save.textContent = "Save details";
+          save.addEventListener("click", function () {
+            update(story.id, {
+              displayName: article.querySelector("[data-field='displayName']").value,
+              location: article.querySelector("[data-field='location']").value,
+              excerpt: article.querySelector("[data-field='excerpt']").value,
+              adminNotes: article.querySelector("[data-field='adminNotes']").value,
+              anonymous: !(article.querySelector("[data-field='displayName']").value.trim())
+            });
+          });
+          row.appendChild(save);
+          list.appendChild(article);
+        });
+
+        removalList.innerHTML = "";
+        (store.removals || []).forEach(function (item) {
+          const p = document.createElement("p");
+          p.className = "meta";
+          p.textContent = item.createdAt + " · " + item.storyId + " · " + (item.detail || "");
+          removalList.appendChild(p);
+        });
+      }
+
+      function load() {
+        return fetch("/api/admin/stories").then(function (response) {
+          if (!response.ok) throw new Error("auth");
+          return response.json();
+        }).then(function (data) {
+          store = data;
+          const weekLabel = document.querySelector("[data-week-current]");
+          if (weekLabel) weekLabel.textContent = store.storyOfTheWeek || "None selected";
+          loginForm.classList.add("hidden");
+          app.classList.remove("hidden");
+          render();
+        });
+      }
+
+      function update(id, patch) {
+        fetch("/api/admin/stories/" + encodeURIComponent(id), {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch)
+        }).then(function (response) {
+          if (!response.ok) throw new Error("update failed");
+          return load();
+        });
+      }
+
+      loginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: loginForm.password.value })
+        }).then(function (response) {
+          if (!response.ok) throw new Error("login");
+          return load();
+        }).catch(function () {
+          loginForm.querySelector("[data-login-error]").hidden = false;
+        });
+      });
+
+      ["search", "status-filter", "featured-filter"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", render);
+      });
+
+      fetch("/api/admin/stories").then(function (response) {
+        if (response.status === 401) return;
+        if (!response.ok) throw new Error("offline");
+        return response.json().then(function (data) {
+          store = data;
+          const weekLabel = document.querySelector("[data-week-current]");
+          if (weekLabel) weekLabel.textContent = store.storyOfTheWeek || "None selected";
+          loginForm.classList.add("hidden");
+          app.classList.remove("hidden");
+          render();
+        });
+      }).catch(function () {
+        document.querySelector("[data-admin-offline]").hidden = false;
+      });
+    </script>
+</body>
+</html>

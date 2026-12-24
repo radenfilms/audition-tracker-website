@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actor stories — Between Auditions</title>
+    <meta name="description" content="Read approved actor stories, discover one at random, and share your own experience. No account needed.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://auditiontracker.co.uk/between-auditions/stories/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Actor stories — Between Auditions">
+    <meta property="og:description" content="Every actor has a story. Read and share stories from the living wall.">
+    <meta property="og:url" content="https://auditiontracker.co.uk/between-auditions/stories/">
+    <meta property="og:image" content="https://auditiontracker.co.uk/assets/cinematic/actor-rehearsing.webp">
+    <link rel="icon" type="image/png" href="../../assets/at-logo-stars-bg.png">
+    <link rel="stylesheet" href="../../assets/cinematic.css?v=20261224i">
+    <link rel="stylesheet" href="../between-auditions.css?v=20261224i">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-W10GEZ22Q7"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-W10GEZ22Q7');
+    </script>
+</head>
+<body class="cinematic-home ba-page" data-ba-page="stories">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-nav is-solid">
+        <div class="nav-inner">
+            <a class="brand" href="/">
+                <img src="../../assets/at-logo.png" alt="" width="38" height="38">
+                <span>Audition Tracker</span>
+            </a>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-links">Menu</button>
+            <nav aria-label="Primary">
+                <ul class="nav-links" id="site-nav-links">
+                    <li><a href="/#discovery">The App</a></li>
+                    <li><a href="/between-auditions/">Between Auditions</a></li>
+                    <li><a href="/connect/">Connect</a></li>
+                    <li><a href="/#founder">About</a></li>
+                    <li><a class="nav-download" href="https://apps.apple.com/gb/app/audition-tracker/id6740004926?platform=iphone" target="_blank" rel="noopener">Download</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main" class="ba-section">
+        <div class="ba-wrap">
+            <p class="ba-kicker">Real Actor Stories</p>
+            <h1>Stories from between auditions.</h1>
+            <p class="copy">Approved stories from the living wall. Illustrative stories are marked. No account is needed to read or share.</p>
+            <div class="ba-actions">
+                <button class="btn btn-primary" type="button" data-surprise>Surprise me</button>
+                <a class="btn btn-ghost" href="#share">Share your story</a>
+            </div>
+            <p class="ba-error" data-load-error hidden>Stories could not be loaded just now.</p>
+
+            <section class="ba-week" data-week hidden style="margin-top:3rem">
+                <div>
+                    <p class="ba-kicker">Story of the Week</p>
+                    <blockquote data-week-text></blockquote>
+                    <p class="credit" data-week-credit></p>
+                    <a class="btn btn-ghost" data-week-link href="/between-auditions/stories/">Read the story</a>
+                </div>
+            </section>
+
+            <section class="ba-story-list" data-story-list aria-label="Recent stories"></section>
+
+            <section class="ba-panel" id="share">
+                <h2>Share your story</h2>
+                <p class="ba-note">Your story is reviewed before it appears publicly. Please leave out confidential audition details, unpublished scripts, other people’s personal information, and cursing.</p>
+                <form class="ba-form" data-story-form>
+                    <label>Your story
+                        <textarea name="story" rows="6" maxlength="1800" required placeholder="It all started when..."></textarea>
+                    </label>
+                    <label>First name <span>optional</span>
+                        <input type="text" name="firstName" maxlength="40" autocomplete="given-name">
+                    </label>
+                    <label>City or country <span>optional</span>
+                        <input type="text" name="location" maxlength="60" autocomplete="country-name">
+                    </label>
+                    <label><input type="checkbox" name="anonymous" checked> Publish anonymously</label>
+                    <label>Email, if you want us to contact you <span>optional</span>
+                        <input type="email" name="email" maxlength="120" autocomplete="email">
+                    </label>
+                    <label><input type="checkbox" name="consent" required> I give permission for this story to be published on the Audition Tracker website after review.</label>
+                    <p class="ba-note"><a href="/stories/notice.html">Story submission terms</a> and <a href="/privacy/">privacy notice</a>.</p>
+                    <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+                    <p data-form-error hidden></p>
+                    <button class="btn btn-primary" type="submit">Send my story</button>
+                </form>
+                <p data-form-success hidden></p>
+            </section>
+
+            <section class="ba-panel" data-artwork-panel hidden>
+                <h2>Story artwork</h2>
+                <p class="ba-note" data-artwork-note></p>
+                <div class="ba-choice" role="group" aria-label="Artwork template">
+                    <button class="btn btn-ghost" type="button" data-template="turquoise" aria-pressed="false">The Discovery</button>
+                    <button class="btn btn-ghost" type="button" data-template="folly" aria-pressed="false">The Rollercoaster</button>
+                    <button class="btn btn-ghost" type="button" data-template="gold" aria-pressed="true">The Journey</button>
+                </div>
+                <div class="ba-choice" role="group" aria-label="Artwork size">
+                    <button class="btn btn-ghost" type="button" data-size="story" aria-pressed="true">Story</button>
+                    <button class="btn btn-ghost" type="button" data-size="portrait" aria-pressed="false">Portrait</button>
+                    <button class="btn btn-ghost" type="button" data-size="square" aria-pressed="false">Square</button>
+                </div>
+                <canvas class="ba-preview-canvas" data-artwork-preview width="1080" height="1920"></canvas>
+                <div class="ba-actions">
+                    <button class="btn btn-primary" type="button" data-download-art>Download image</button>
+                    <button class="btn btn-ghost" type="button" data-share-art>Share image</button>
+                    <button class="btn btn-ghost" type="button" data-copy-link hidden>Copy story link</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="../../assets/story-language.js?v=20261223al"></script>
+    <script src="../../assets/between-auditions-stories.js?v=20261224i"></script>
+    <script src="../../assets/story-artwork.js?v=20261224i"></script>
+    <script src="../stories.js?v=20261224i"></script>
+    <script src="../site.js?v=20261224i"></script>
+</body>
+</html>

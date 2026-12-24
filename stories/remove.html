@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request story removal - Audition Tracker</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="stylesheet" href="../assets/cinematic.css?v=20261223w">
+    <link rel="icon" type="image/png" href="../assets/at-logo-stars-bg.png">
+    <style>
+        body { background: #080c0e; color: #f5f5f2; }
+        main { width: min(36rem, calc(100% - 2rem)); margin: 0 auto; padding: 6rem 0 4rem; }
+        h1 { font-family: Fraunces, Georgia, serif; font-weight: 500; }
+        label { display: block; margin-top: 1rem; }
+        input, textarea { width: 100%; margin-top: 0.35rem; padding: 0.7rem; border-radius: 0.6rem; border: 1px solid rgba(245,245,242,0.2); background: #101719; color: #f5f5f2; font: inherit; }
+        button { margin-top: 1rem; }
+        .note { color: #bfc9cd; }
+    </style>
+</head>
+<body class="cinematic-home">
+    <main>
+        <p><a href="../">Back to Audition Tracker</a></p>
+        <h1>Request removal</h1>
+        <p class="note">Tell us which story you want removed. If you shared an email, include it so we can confirm.</p>
+        <form id="removal-form">
+            <label>Story ID or a line from the story
+                <input name="storyId" required maxlength="160">
+            </label>
+            <label>Anything else we should know
+                <textarea name="detail" rows="4" maxlength="500"></textarea>
+            </label>
+            <label>Email, optional
+                <input name="email" type="email" maxlength="120">
+            </label>
+            <button class="btn btn-primary" type="submit">Send request</button>
+            <p class="note" data-removal-status hidden></p>
+        </form>
+    </main>
+    <script>
+      const form = document.getElementById("removal-form");
+      const status = document.querySelector("[data-removal-status]");
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const payload = {
+          storyId: form.storyId.value.trim(),
+          detail: form.detail.value.trim(),
+          email: form.email.value.trim()
+        };
+        fetch("/api/wall/removals", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).then(function (response) {
+          if (!response.ok) throw new Error("no api");
+          status.hidden = false;
+          status.textContent = "Your removal request has been received.";
+          form.reset();
+        }).catch(function () {
+          const body = encodeURIComponent("Please remove this living wall story.\n\nStory: " + payload.storyId + "\nDetails: " + payload.detail + "\nEmail: " + payload.email);
+          window.location.href = "mailto:info@auditiontracker.co.uk?subject=Living%20wall%20removal%20request&body=" + body;
+        });
+      });
+    </script>
+</body>
+</html>

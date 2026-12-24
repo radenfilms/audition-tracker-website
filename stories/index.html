@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actor stories - Audition Tracker</title>
+    <meta name="description" content="Stories shared by actors on the Audition Tracker living wall.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://auditiontracker.co.uk/between-auditions/stories/">
+    <script>
+      const id = new URLSearchParams(location.search).get("id");
+      location.replace(id ? "/between-auditions/stories/" + encodeURIComponent(id) + "/" : "/between-auditions/stories/");
+    </script>
+    <link rel="stylesheet" href="../assets/cinematic.css?v=20261223ad">
+    <link rel="stylesheet" href="../assets/living-wall.css?v=20261223ao">
+    <link rel="icon" type="image/png" href="../assets/at-logo-stars-bg.png">
+    <style>
+        body { background: #080c0e; color: #f5f5f2; }
+        main { width: min(42rem, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 4rem; }
+        h1 { font-family: Fraunces, Georgia, serif; font-weight: 500; }
+        .story-body { white-space: pre-wrap; font-family: Fraunces, Georgia, serif; font-size: 1.35rem; line-height: 1.45; }
+        .meta { color: #bfc9cd; }
+        .story-list { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+        .story-list li { border-top: 1px solid rgba(245, 245, 242, 0.12); padding: 1rem 0; }
+        .story-list a { display: block; color: #f5f5f2; text-decoration: none; }
+        .story-list a:hover, .story-list a:focus-visible { color: #1de9b6; }
+        .story-list strong { display: block; font-family: Fraunces, Georgia, serif; font-size: 1.15rem; font-weight: 500; }
+        .story-list p {
+            margin: 0.35rem 0 0;
+            color: #bfc9cd;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="cinematic-home">
+    <main>
+        <p><a href="../">Back to the living wall</a></p>
+        <p class="wall-reader-kicker" data-story-kicker>Story</p>
+        <h1 data-story-credit>Loading story…</h1>
+        <p class="story-body" data-story-text></p>
+        <ol class="story-list" data-story-list hidden></ol>
+        <p class="meta"><a href="remove.html">Request removal</a></p>
+    </main>
+    <script>
+      const id = new URLSearchParams(location.search).get("id");
+      function credit(story) {
+        if (story.illustrative) return "Illustrative story";
+        if (story.anonymous || !story.displayName) return "Anonymous actor";
+        return story.location ? story.displayName + " · " + story.location : story.displayName;
+      }
+      function approved(stories) {
+        const seen = {};
+        return (stories || []).filter(function (story) {
+          if (!story || story.status !== "approved" || !story.text || seen[story.id]) return false;
+          seen[story.id] = true;
+          return true;
+        });
+      }
+      function show(story) {
+        document.querySelector("[data-story-kicker]").textContent = story.illustrative ? "Illustrative story" : "Shared story";
+        document.querySelector("[data-story-credit]").textContent = credit(story);
+        document.querySelector("[data-story-text]").textContent = story.text;
+        document.title = credit(story) + " - Audition Tracker";
+      }
+      function showList(stories) {
+        const list = document.querySelector("[data-story-list]");
+        document.querySelector("[data-story-kicker]").textContent = "Living wall";
+        document.querySelector("[data-story-credit]").textContent = "Stories from the wall";
+        document.querySelector("[data-story-text]").textContent = "Open a story to read it in full.";
+        list.hidden = false;
+        approved(stories).forEach(function (story) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = "index.html?id=" + encodeURIComponent(story.id);
+          const name = document.createElement("strong");
+          name.textContent = credit(story);
+          const excerpt = document.createElement("p");
+          excerpt.textContent = story.text;
+          link.appendChild(name);
+          link.appendChild(excerpt);
+          item.appendChild(link);
+          list.appendChild(item);
+        });
+        if (!list.children.length) {
+          document.querySelector("[data-story-text]").textContent = "No stories are on the wall yet.";
+        }
+      }
+      function fromList(stories) {
+        if (!id) {
+          showList(stories);
+          return;
+        }
+        const story = approved(stories).find(function (item) { return item.id === id; });
+        if (!story) {
+          document.querySelector("[data-story-credit]").textContent = "This story is not available.";
+          document.querySelector("[data-story-text]").innerHTML = '<a href="index.html">See the stories on the wall</a>';
+          return;
+        }
+        show(story);
+      }
+      function localStories() {
+        try { return JSON.parse(localStorage.getItem("at-living-published") || "[]"); }
+        catch (err) { return []; }
+      }
+      function withLocal(stories) {
+        return (stories || []).concat(localStories());
+      }
+      fetch("/api/wall/stories").then(function (response) {
+        if (!response.ok) throw new Error("no api");
+        return response.json();
+      }).then(function (data) { fromList(withLocal(data.stories)); }).catch(function () {
+        fetch("../assets/living-wall-stories.json").then(function (response) { return response.json(); }).then(function (data) {
+          fromList(withLocal(data.stories));
+        });
+      });
+    </script>
+</body>
+</html>

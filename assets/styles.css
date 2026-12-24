@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;900&display=swap');
 
 /* Global Styles */
 :root {
@@ -45,10 +45,10 @@ body > * {
 
 /* Navigation */
 .navbar {
-    background: rgba(0,0,0,0.5) !important;
-    background-color: rgba(0,0,0,0.5) !important;
+    background: rgba(8, 12, 14, 0.94) !important;
+    background-color: rgba(8, 12, 14, 0.94) !important;
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    padding: 1rem 0;
+    padding: 0.85rem 0;
 }
 
 .navbar-brand img {
@@ -1027,7 +1027,7 @@ body.blog-page li,
 body.blog-page span,
 body.blog-page button,
 body.blog-page .blog-layout {
-    font-family: "Avenir Next", Avenir, sans-serif !important;
+    font-family: Inter, "Avenir Next", Avenir, sans-serif !important;
 }
 
 .blog-layout {
@@ -1256,7 +1256,7 @@ body.blog-page .blog-layout {
 }
 
 .blog-news-hero h1 {
-    font-family: "Avenir Next", Avenir, sans-serif;
+    font-family: Inter, "Avenir Next", Avenir, sans-serif;
     font-weight: 400;
     font-size: clamp(2.6rem, 5vw, 4.15rem);
     color: var(--gold);
@@ -1359,7 +1359,7 @@ body.blog-page .blog-layout {
 }
 
 .blog-post-copy h2 {
-    font-family: "Avenir Next", Avenir, sans-serif;
+    font-family: Inter, "Avenir Next", Avenir, sans-serif;
     font-weight: 400;
     font-size: clamp(2rem, 3.4vw, 3.6rem);
     line-height: 1.12;
@@ -1393,7 +1393,7 @@ body.blog-page .blog-layout {
 }
 
 .blog-post-excerpt {
-    font-family: "Avenir Next", Avenir, sans-serif;
+    font-family: Inter, "Avenir Next", Avenir, sans-serif;
     color: #c9c9c9;
     font-size: 1.05rem;
     line-height: 1.7;
