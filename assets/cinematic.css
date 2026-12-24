@@ -874,13 +874,16 @@ h1, h2, h3, .display {
     height: auto;
   }
   .connect-devices .phone { width: min(220px, 70vw); align-self: center; }
+  .stories { padding: 5.6rem 0 4rem; }
   .story-track {
     grid-auto-flow: column;
-    grid-auto-columns: minmax(68vw, 240px);
+    grid-auto-columns: calc(100% - 0.7rem);
     grid-template-columns: none;
     overflow-x: auto;
+    gap: 0.7rem;
   }
-  .story-card img { max-height: 58svh; }
+  .story-card img { max-height: 52svh; }
+  .story-card strong { font-size: 1.22rem; }
   .laptop { max-width: none; }
   .connect-devices .phone { width: min(210px, 58vw); }
   .site-footer a { margin: 0 1rem 0 0; }

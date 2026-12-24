@@ -443,12 +443,19 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
   }
   .wall-rail-label {
     order: 2;
-    display: block;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
     margin: 0.55rem 1.15rem 0;
     color: #c5a46e;
     font-size: 0.68rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+  }
+  .wall-rail-label span {
+    color: rgba(245, 245, 242, 0.62);
+    letter-spacing: 0.08em;
   }
   .wall-stage {
     order: 3;
@@ -464,7 +471,9 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
     padding: 0.55rem 1rem 0.7rem;
     -webkit-overflow-scrolling: touch;
     pointer-events: auto;
+    scrollbar-width: none;
   }
+  .wall-stage::-webkit-scrollbar { display: none; }
   .wall-card,
   .wall-card.is-near,
   .wall-card.is-far {
@@ -499,6 +508,8 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
     text-align: center;
   }
   .wall-write { margin-top: 0.35rem; }
+  .wall-draft { display: none; }
+  .living-wall.is-confirming .wall-draft { display: block; }
   .wall-write textarea {
     min-height: 2.6rem;
     font-size: 1.05rem;
