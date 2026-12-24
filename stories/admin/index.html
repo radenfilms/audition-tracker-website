@@ -21,8 +21,9 @@
 </head>
 <body class="cinematic-home">
     <main>
-        <h1>Living wall moderation</h1>
-        <p class="meta">Stories publish immediately. Use this page to feature a story or remove one from the wall. Original wording stays unchanged unless you record a separate excerpt.</p>
+        <h1>Between Auditions moderation</h1>
+        <p class="meta">New stories wait for review. Approve a story before it appears on the living wall or Between Auditions. Choose one approved story as Story of the Week.</p>
+        <p class="meta">Current Story of the Week: <strong data-week-current>None selected</strong></p>
         <form id="login-form">
             <label>Admin password
                 <input type="password" name="password" autocomplete="current-password" required>
@@ -111,6 +112,23 @@
           feature.textContent = story.featured ? "Unfeature" : "Feature";
           feature.addEventListener("click", function () { update(story.id, { featured: !story.featured }); });
           row.appendChild(feature);
+          if (story.status === "approved") {
+            const week = document.createElement("button");
+            week.type = "button";
+            week.className = "btn btn-ghost";
+            week.textContent = store.storyOfTheWeek === story.id ? "Story of the Week" : "Make Story of the Week";
+            week.addEventListener("click", function () {
+              fetch("/api/admin/story-of-the-week", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: story.id })
+              }).then(function (response) {
+                if (!response.ok) throw new Error("week");
+                return load();
+              });
+            });
+            row.appendChild(week);
+          }
           const save = document.createElement("button");
           save.type = "button";
           save.className = "btn btn-primary";
@@ -143,6 +161,8 @@
           return response.json();
         }).then(function (data) {
           store = data;
+          const weekLabel = document.querySelector("[data-week-current]");
+          if (weekLabel) weekLabel.textContent = store.storyOfTheWeek || "None selected";
           loginForm.classList.add("hidden");
           app.classList.remove("hidden");
           render();
@@ -183,6 +203,8 @@
         if (!response.ok) throw new Error("offline");
         return response.json().then(function (data) {
           store = data;
+          const weekLabel = document.querySelector("[data-week-current]");
+          if (weekLabel) weekLabel.textContent = store.storyOfTheWeek || "None selected";
           loginForm.classList.add("hidden");
           app.classList.remove("hidden");
           render();

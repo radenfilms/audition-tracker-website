@@ -117,6 +117,7 @@
 
     <link rel="stylesheet" href="assets/cinematic.css?v=20261224d">
     <link rel="stylesheet" href="assets/living-wall.css?v=20261224f">
+    <link rel="stylesheet" href="between-auditions/between-auditions.css?v=20261224i">
     <link rel="icon" type="image/png" href="assets/at-logo-stars-bg.png">
 </head>
 <body class="cinematic-home">
@@ -133,7 +134,7 @@
             <nav aria-label="Primary">
                 <ul class="nav-links" id="site-nav-links">
                     <li><a href="#discovery">The App</a></li>
-                    <li><a href="#stories">Stories</a></li>
+                    <li><a href="/between-auditions/">Between Auditions</a></li>
                     <li><a href="/connect/" data-track="connect_visit">Connect</a></li>
                     <li><a href="#founder">About</a></li>
                     <li>
@@ -220,8 +221,9 @@
                     </div>
                 </form>
                 <div class="wall-thanks" data-wall-thanks hidden>
-                    <p class="wall-thanks-title">Your story is now part of something bigger.</p>
-                    <p>Thank you for sharing your experience. Your story is on the wall now. Open it to read the whole thing.</p>
+                    <p class="wall-thanks-title">Your story is pending review.</p>
+                    <p>Thank you for sharing your experience. It will appear on the wall after it is approved. You can download a private artwork preview while you wait.</p>
+                    <a class="btn btn-primary" href="/between-auditions/stories/?preview=1">Preview story artwork</a>
                     <button class="btn btn-ghost" type="button" data-wall-again>Write another story</button>
                 </div>
                 </div>
@@ -438,6 +440,33 @@
                         <strong>The Actor Who Was Waiting</strong>
                         <span class="story-status">Preview</span>
                     </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="between-auditions" class="ba-preview">
+            <div class="chapter-inner ba-preview-grid">
+                <div>
+                    <p class="kicker">Between Auditions</p>
+                    <h2>Because there's more to being an actor than your next role.</h2>
+                    <p class="copy">A space to share your experiences, celebrate your progress and discover the stories that connect us.</p>
+                    <div class="cta-row">
+                        <a class="btn btn-primary" href="/between-auditions/">Explore Between Auditions</a>
+                    </div>
+                </div>
+                <div class="ba-frames" data-ba-frames>
+                    <figure>
+                        <img src="assets/cinematic/actress-waiting-for-outcome.webp" alt="An actor waiting beside a rain window" width="1280" height="720" loading="lazy">
+                        <figcaption>Actor stories</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/cinematic/actor-rehearsing.webp" alt="An actor rehearsing in a quiet room" width="1280" height="720" loading="lazy">
+                        <figcaption>Story of the Week</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/cinematic/stories/the-professional.webp" alt="Illustrated poster for The Professional" width="720" height="1280" loading="lazy">
+                        <figcaption>Shareable story artwork</figcaption>
+                    </figure>
                 </div>
             </div>
         </section>
@@ -670,6 +699,7 @@
         <div class="footer-inner">
             <p>&copy; 2026 Raden Films. All rights reserved.</p>
             <p>
+                <a href="/between-auditions/">Between Auditions</a>
                 <a href="/connect/">Connect</a>
                 <a href="/blog/">Guides</a>
                 <a href="/support/">Support</a>
@@ -686,7 +716,7 @@
         <h2 id="wall-reader-title" data-wall-reader-credit></h2>
         <p data-wall-reader-text></p>
         <p class="wall-reader-actions">
-            <a data-wall-reader-share href="stories/">Open story page</a>
+            <a data-wall-reader-share href="/between-auditions/stories/">Open story page</a>
             <a href="stories/remove.html">Request removal</a>
         </p>
     </dialog>
@@ -710,7 +740,9 @@
     <script src="assets/vendor/ScrollTrigger.min.js"></script>
     <script src="assets/cinematic.js?v=20261224d"></script>
     <script src="assets/story-language.js?v=20261223al"></script>
-    <script src="assets/living-wall.js?v=20261224f"></script>
+    <script src="assets/between-auditions-stories.js?v=20261224i"></script>
+    <script src="assets/living-wall.js?v=20261224i"></script>
+    <script src="between-auditions/site.js?v=20261224i"></script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </body>
 </html>

@@ -157,6 +157,7 @@ a { color: var(--turquoise); }
 #pricing,
 #contact,
 #stories,
+#between-auditions,
 #founder,
 #connect {
   scroll-margin-top: var(--nav-h);

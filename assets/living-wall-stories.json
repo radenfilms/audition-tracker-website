@@ -2,6 +2,7 @@
   "version": 1,
   "termsVersion": "2026-12-23",
   "submitEndpoint": "https://formsubmit.co/ajax/info@auditiontracker.co.uk",
+  "storyOfTheWeek": "starter-corridor",
   "stories": [
     {
       "id": "starter-night-bus",
@@ -13,7 +14,8 @@
       "illustrative": true,
       "featured": true,
       "accent": "gold",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-night-bus"
     },
     {
       "id": "starter-bathroom-tape",
@@ -25,7 +27,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "turquoise",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-bathroom-tape"
     },
     {
       "id": "starter-wrong-laugh",
@@ -37,7 +40,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "folly",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-wrong-laugh"
     },
     {
       "id": "starter-empty-year",
@@ -49,7 +53,8 @@
       "illustrative": true,
       "featured": true,
       "accent": "gold",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-empty-year"
     },
     {
       "id": "starter-water",
@@ -61,7 +66,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "turquoise",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-water"
     },
     {
       "id": "starter-four-shirts",
@@ -73,7 +79,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "folly",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-four-shirts"
     },
     {
       "id": "starter-rain",
@@ -85,7 +92,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "gold",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-rain"
     },
     {
       "id": "starter-almost-cancelled",
@@ -97,7 +105,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "turquoise",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-almost-cancelled"
     },
     {
       "id": "starter-corridor",
@@ -109,7 +118,8 @@
       "illustrative": true,
       "featured": true,
       "accent": "folly",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-corridor"
     },
     {
       "id": "starter-proud-walk",
@@ -121,7 +131,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "gold",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-proud-walk"
     },
     {
       "id": "starter-late-sides",
@@ -133,7 +144,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "turquoise",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-late-sides"
     },
     {
       "id": "starter-nerves",
@@ -145,7 +157,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "folly",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-nerves"
     },
     {
       "id": "starter-callback-train",
@@ -157,7 +170,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "gold",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-callback-train"
     },
     {
       "id": "starter-keep-going",
@@ -169,7 +183,8 @@
       "illustrative": true,
       "featured": false,
       "accent": "turquoise",
-      "status": "approved"
+      "status": "approved",
+      "slug": "starter-keep-going"
     }
   ]
 }

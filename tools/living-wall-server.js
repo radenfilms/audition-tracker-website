@@ -51,13 +51,31 @@ function ensureStore() {
         updatedAt: now
       }, story);
     });
-    fs.writeFileSync(STORE_PATH, JSON.stringify({ stories: stories, removals: [] }, null, 2));
+    fs.writeFileSync(STORE_PATH, JSON.stringify({
+      stories: stories,
+      removals: [],
+      storyOfTheWeek: seed.storyOfTheWeek || ""
+    }, null, 2));
   }
 }
 
 function readStore() {
   ensureStore();
-  return JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
+  const store = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
+  let changed = false;
+  store.stories = (store.stories || []).map(function (story) {
+    if (!story.slug) {
+      story.slug = story.id;
+      changed = true;
+    }
+    return story;
+  });
+  if (!store.storyOfTheWeek) {
+    store.storyOfTheWeek = "starter-corridor";
+    changed = true;
+  }
+  if (changed) writeStore(store);
+  return store;
 }
 
 function writeStore(store) {
@@ -69,10 +87,23 @@ function adminPassword() {
   return fs.readFileSync(PASSWORD_PATH, "utf8").trim();
 }
 
+function slugify(text, id) {
+  const base = String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .split("-")
+    .filter(Boolean)
+    .slice(0, 6)
+    .join("-");
+  return (base || "story") + "-" + String(id || "").replace(/^story-/, "").slice(0, 6);
+}
+
 function publicStory(story) {
   return {
     id: story.id,
-    text: story.displayExcerpt ? story.text : story.text,
+    slug: story.slug || story.id,
+    text: story.text,
     excerpt: story.excerpt || story.displayExcerpt || "",
     displayName: story.anonymous ? "" : (story.displayName || story.firstName || ""),
     location: story.anonymous ? "" : (story.location || ""),
@@ -156,13 +187,69 @@ function isAdmin(req) {
   return !!(session && session.expires > Date.now());
 }
 
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>"']/g, function (ch) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+  });
+}
+
+function storyCredit(story) {
+  if (story.illustrative) return "Illustrative story";
+  if (story.anonymous || !(story.displayName || story.firstName)) return "Anonymous Actor";
+  return story.displayName || story.firstName;
+}
+
+function storyHtml(story) {
+  const html = fs.readFileSync(path.join(ROOT, "between-auditions/stories/story.html"), "utf8");
+  const credit = storyCredit(story);
+  const title = credit + " — Between Auditions";
+  const description = String(story.excerpt || story.text || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const url = "https://auditiontracker.co.uk/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+  return html
+    .replace(/<title>[^<]*<\/title>/, "<title>" + escapeHtml(title) + "</title>")
+    .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + escapeHtml(description) + '">')
+    .replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + escapeHtml(title) + '">')
+    .replace(/<meta property="og:description" content="[^"]*">/, '<meta property="og:description" content="' + escapeHtml(description) + '">')
+    .replace("</head>", '    <link rel="canonical" href="' + escapeHtml(url) + '">\n    <meta property="og:url" content="' + escapeHtml(url) + '">\n</head>');
+}
+
 function serveStatic(req, res) {
   let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  const storyRoute = urlPath.match(/^\/between-auditions\/stories\/([^/]+)\/?$/);
+  if (storyRoute && storyRoute[1] !== "index.html" && storyRoute[1] !== "story.html") {
+    const slug = storyRoute[1];
+    const story = readStore().stories.find(function (item) {
+      return item.status === "approved" && (item.slug === slug || item.id === slug);
+    });
+    if (!story) {
+      return fs.readFile(path.join(ROOT, "404.html"), function (err, data) {
+        if (err) return send(res, 404, "Not found");
+        res.writeHead(404, { "Content-Type": TYPES[".html"] });
+        res.end(data);
+      });
+    }
+    try {
+      res.writeHead(200, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" });
+      res.end(storyHtml(story));
+    } catch (err) {
+      send(res, 500, "Not found");
+    }
+    return;
+  }
   if (urlPath.endsWith("/")) urlPath += "index.html";
   const filePath = path.normalize(path.join(ROOT, urlPath));
   if (!filePath.startsWith(ROOT)) return send(res, 403, "Forbidden");
   fs.readFile(filePath, function (err, data) {
-    if (err) return send(res, 404, "Not found");
+    if (err) {
+      if (!path.extname(urlPath)) {
+        return fs.readFile(path.join(ROOT, "404.html"), function (missingErr, missing) {
+          if (missingErr) return send(res, 404, "Not found");
+          res.writeHead(404, { "Content-Type": TYPES[".html"] });
+          res.end(missing);
+        });
+      }
+      return send(res, 404, "Not found");
+    }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(filePath)] || "application/octet-stream" });
     res.end(data);
   });
@@ -172,8 +259,18 @@ async function handleApi(req, res) {
   const url = new URL(req.url, "http://localhost");
 
   if (req.method === "GET" && url.pathname === "/api/wall/stories") {
-    const stories = readStore().stories.filter(function (story) { return story.status === "approved"; }).map(publicStory);
-    return send(res, 200, { stories: stories });
+    const store = readStore();
+    const stories = store.stories.filter(function (story) { return story.status === "approved"; }).map(publicStory);
+    return send(res, 200, { stories: stories, storyOfTheWeek: store.storyOfTheWeek || "" });
+  }
+
+  const publicStoryMatch = url.pathname.match(/^\/api\/wall\/stories\/([^/]+)$/);
+  if (req.method === "GET" && publicStoryMatch) {
+    const story = readStore().stories.find(function (item) {
+      return item.status === "approved" && (item.slug === publicStoryMatch[1] || item.id === publicStoryMatch[1]);
+    });
+    if (!story) return send(res, 404, { ok: false });
+    return send(res, 200, { story: publicStory(story) });
   }
 
   if (req.method === "POST" && url.pathname === "/api/wall/stories") {
@@ -182,6 +279,7 @@ async function handleApi(req, res) {
     if (body.website) return send(res, 400, { ok: false, error: "Rejected." });
     const story = cleanStory(body.story);
     if (story.length < 12) return send(res, 400, { ok: false, error: "Write a little more of your story before sharing." });
+    if (story.length > 1800) return send(res, 400, { ok: false, error: "Please shorten your story before sharing." });
     const firstName = cleanText(body.firstName, 40);
     const location = cleanText(body.location, 60);
     if (language.containsBlockedLanguage(story) || language.containsBlockedLanguage(firstName) || language.containsBlockedLanguage(location)) {
@@ -193,8 +291,10 @@ async function handleApi(req, res) {
     const now = new Date().toISOString();
     const accents = ["turquoise", "folly", "gold"];
     const anonymous = body.anonymous !== false || !firstName;
+    const id = "story-" + crypto.randomBytes(6).toString("hex");
     const record = {
-      id: "story-" + crypto.randomBytes(6).toString("hex"),
+      id: id,
+      slug: slugify(story, id),
       text: story,
       excerpt: "",
       displayExcerpt: "",
@@ -204,8 +304,8 @@ async function handleApi(req, res) {
       anonymous: anonymous,
       email: email,
       submittedAt: now,
-      publishedAt: now,
-      status: "approved",
+      publishedAt: "",
+      status: "pending",
       featured: false,
       accent: accents[Math.floor(Math.random() * accents.length)],
       illustrative: false,
@@ -217,7 +317,21 @@ async function handleApi(req, res) {
     const store = readStore();
     store.stories.unshift(record);
     writeStore(store);
-    return send(res, 200, { ok: true, id: record.id, story: publicStory(record) });
+    return send(res, 200, {
+      ok: true,
+      id: record.id,
+      slug: record.slug,
+      status: "pending",
+      story: {
+        id: record.id,
+        slug: record.slug,
+        text: record.text,
+        displayName: record.anonymous ? "" : record.displayName,
+        anonymous: record.anonymous,
+        accent: record.accent,
+        status: "pending"
+      }
+    });
   }
 
   if (req.method === "POST" && url.pathname === "/api/wall/removals") {
@@ -251,6 +365,16 @@ async function handleApi(req, res) {
     return send(res, 200, readStore());
   }
 
+  if (req.method === "POST" && url.pathname === "/api/admin/story-of-the-week") {
+    const body = await readBody(req);
+    const store = readStore();
+    const story = store.stories.find(function (item) { return item.id === body.id && item.status === "approved"; });
+    if (!story) return send(res, 400, { ok: false, error: "Choose an approved story." });
+    store.storyOfTheWeek = story.id;
+    writeStore(store);
+    return send(res, 200, { ok: true, storyOfTheWeek: store.storyOfTheWeek });
+  }
+
   const match = url.pathname.match(/^\/api\/admin\/stories\/([^/]+)$/);
   if (match && req.method === "PATCH") {
     const body = await readBody(req);
@@ -263,6 +387,7 @@ async function handleApi(req, res) {
     });
     if (story.status === "approved" && !story.publishedAt) story.publishedAt = new Date().toISOString();
     if (story.status === "archived" || story.status === "rejected") story.featured = false;
+    if (story.status !== "approved" && store.storyOfTheWeek === story.id) store.storyOfTheWeek = "";
     story.updatedAt = new Date().toISOString();
     writeStore(store);
     return send(res, 200, { ok: true, story: story });
