@@ -94,7 +94,7 @@
   }
 
   function cardLimit() {
-    if (mobileMq.matches) return 2;
+    if (mobileMq.matches) return 5;
     return 8;
   }
 
@@ -185,17 +185,17 @@
     const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
     const w = card.el.offsetWidth || 180;
     const h = card.el.offsetHeight || 90;
-    const total = mobileMq.matches ? 2 : 8;
+    const total = mobileMq.matches ? 5 : 8;
     const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + 0.22;
     const ring = 0.33 + (index % 3) * 0.035;
     const cx = width / 2 + Math.cos(angle) * width * ring;
     const cy = height / 2 + Math.sin(angle) * height * (ring + 0.02);
     card.slot = index;
     if (mobileMq.matches) {
-      const core = coreBox();
-      card.anchorX = index === 0 ? 14 : Math.max(14, width - w - 16);
-      card.anchorY = Math.max(core.bottom + 8, height - h - 78);
-      card.anchorY = Math.min(card.anchorY, Math.max(78, height - h - 56));
+      card.anchorX = 0;
+      card.anchorY = 0;
+      card.el.style.transform = "none";
+      return;
     } else {
       card.anchorX = cx - w / 2;
       card.anchorY = cy - h / 2;
@@ -250,7 +250,7 @@
   }
 
   function rebuildWall() {
-    stage.innerHTML = "";
+    stage.querySelectorAll(".wall-card").forEach(function (card) { card.remove(); });
     state.cards = [];
     const stories = pickStories([]);
     stories.forEach(function (story, index) { renderCard(story, index, stories.length); });
@@ -274,6 +274,11 @@
     state.driftY += (targetDriftY - state.driftY) * 0.06;
 
     state.cards.forEach(function (card, index) {
+      if (mobileMq.matches) {
+        card.el.style.transform = "none";
+        card.el.style.opacity = confirming ? "0" : "1";
+        return;
+      }
       const w = card.el.offsetWidth || 180;
       const h = card.el.offsetHeight || 90;
       if (card.anchorX == null) placeCard(card, index);
@@ -331,7 +336,7 @@
   }
 
   function addPersonalCard(story) {
-    const slotIndex = mobileMq.matches ? 1 : 6;
+    const slotIndex = mobileMq.matches ? 0 : 6;
     const occupant = state.cards.find(function (card) { return card.slot === slotIndex; });
     if (occupant) {
       occupant.el.remove();
@@ -582,7 +587,7 @@
       updateScroll();
       shareBtn.disabled = true;
       showError("");
-      confirmForm.scrollIntoView({ block: "nearest" });
+      (mobileMq.matches ? draft : confirmForm).scrollIntoView({ block: "start" });
       confirmForm.querySelector("input[name='firstName']").focus();
     });
     root.querySelector("[data-wall-back]").addEventListener("click", function () {
@@ -660,7 +665,14 @@
       const locked = root.classList.contains("is-confirming") || root.classList.contains("is-submitting");
       state.scrollProgress = reduceMotion || locked ? 0 : progress;
       root.classList.toggle("is-leaving", !locked && progress > 0.18);
-      root.querySelector("[data-wall-core]").style.opacity = locked ? "1" : String(Math.max(0, 1 - progress * 1.35));
+      const fade = locked ? "1" : String(Math.max(0, 1 - progress * 1.35));
+      if (mobileMq.matches) {
+        [root.querySelector(".wall-intro"), root.querySelector(".wall-rail-label"), root.querySelector(".wall-compose"), stage].forEach(function (part) {
+          if (part) part.style.opacity = fade;
+        });
+      } else {
+        root.querySelector("[data-wall-core]").style.opacity = fade;
+      }
     }
 
     window.addEventListener("scroll", updateScroll, { passive: true });

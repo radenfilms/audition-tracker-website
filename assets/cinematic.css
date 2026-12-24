@@ -875,10 +875,14 @@ h1, h2, h3, .display {
   }
   .connect-devices .phone { width: min(220px, 70vw); align-self: center; }
   .story-track {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr;
-    overflow: visible;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(68vw, 240px);
+    grid-template-columns: none;
+    overflow-x: auto;
   }
+  .story-card img { max-height: 58svh; }
+  .laptop { max-width: none; }
+  .connect-devices .phone { width: min(210px, 58vw); }
   .site-footer a { margin: 0 1rem 0 0; }
 }
 
