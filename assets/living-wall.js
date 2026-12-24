@@ -94,8 +94,12 @@
   }
 
   function cardLimit() {
-    if (mobileMq.matches) return 5;
-    return 8;
+    if (!mobileMq.matches) return 8;
+    return window.innerHeight < 740 ? 2 : 3;
+  }
+
+  function rotateDelay() {
+    return mobileMq.matches ? 8000 : 16000;
   }
 
   function coreBox() {
@@ -185,7 +189,7 @@
     const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
     const w = card.el.offsetWidth || 180;
     const h = card.el.offsetHeight || 90;
-    const total = mobileMq.matches ? 5 : 8;
+    const total = cardLimit();
     const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + 0.22;
     const ring = 0.33 + (index % 3) * 0.035;
     const cx = width / 2 + Math.cos(angle) * width * ring;
@@ -330,7 +334,7 @@
 
     if (moving && now > state.rotateAt) {
       rotateOne();
-      state.rotateAt = now + 16000;
+      state.rotateAt = now + rotateDelay();
     }
     window.requestAnimationFrame(draw);
   }
@@ -344,8 +348,9 @@
     }
     renderCard(story, slotIndex, slotIndex + 1);
     const card = state.cards[state.cards.length - 1];
-    card.el.classList.add("is-personal", "is-near");
+    card.el.classList.add("is-personal", "is-near", "is-fresh");
     card.el.querySelector(".wall-credit").textContent = "Your story";
+    if (mobileMq.matches) stage.insertBefore(card.el, stage.firstChild);
     placeCard(card, slotIndex);
   }
 
@@ -364,6 +369,9 @@
       card.el.querySelector("p").textContent = wallText(next);
       card.el.querySelector(".wall-credit").textContent = creditFor(next);
       card.el.setAttribute("aria-label", "Read the full story");
+      card.el.style.opacity = "1";
+      card.el.classList.add("is-fresh");
+      window.setTimeout(function () { card.el.classList.remove("is-fresh"); }, 1400);
     }, 420);
   }
 
@@ -520,6 +528,7 @@
       sessionStorage.removeItem(DRAFT_KEY);
       root.classList.remove("is-confirming");
       addPersonalCard(personal);
+      if (mobileMq.matches) root.scrollIntoView({ block: "start" });
       localStorage.setItem("at-living-last-submit", String(Date.now()));
       track("living_wall_submit");
       updateDraft();
@@ -596,6 +605,7 @@
       updateScroll();
       showError("");
       updateDraft();
+      if (mobileMq.matches) root.scrollIntoView({ block: "start" });
       input.focus();
     });
     root.querySelector("[data-wall-again]").addEventListener("click", function () {
@@ -700,7 +710,7 @@
   loadStories().then(function () {
     bind();
     rebuildWall();
-    state.rotateAt = performance.now() + 16000;
+    state.rotateAt = performance.now() + rotateDelay();
     window.requestAnimationFrame(draw);
   }).catch(function () {
     bind();
