@@ -215,6 +215,8 @@
   overflow-wrap: anywhere;
   text-shadow: 0 2px 16px rgba(8, 12, 14, 0.92);
 }
+.wall-draft { display: none; }
+.living-wall.is-confirming .wall-draft { display: block; }
 
 .wall-write {
   display: block;
@@ -506,8 +508,6 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
     text-align: center;
   }
   .wall-write { margin-top: 0.35rem; }
-  .wall-draft { display: none; }
-  .living-wall.is-confirming .wall-draft { display: block; }
   .wall-write textarea {
     min-height: 2.6rem;
     font-size: 1.05rem;
