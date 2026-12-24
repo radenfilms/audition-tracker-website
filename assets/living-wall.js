@@ -400,7 +400,8 @@
 
   function updateDraft() {
     const text = input.value;
-    draft.hidden = text.trim().length === 0;
+    const confirming = root.classList.contains("is-confirming");
+    draft.hidden = !confirming || text.trim().length === 0;
     draftText.textContent = text;
     shareBtn.disabled = text.trim().length < 12 || state.submitting;
     sessionStorage.setItem(DRAFT_KEY, text);
@@ -593,6 +594,7 @@
       updateScroll();
       shareBtn.disabled = true;
       showError("");
+      updateDraft();
       (mobileMq.matches ? draft : confirmForm).scrollIntoView({ block: "start" });
       confirmForm.querySelector("input[name='firstName']").focus();
     });
