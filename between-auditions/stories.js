@@ -224,7 +224,10 @@
     config.stories.filter(function (item) { return item.id !== story.id; }).slice(0, 4).forEach(function (item) {
       const link = document.createElement("a");
       link.href = storiesApi.storyPath(item);
-      link.textContent = storiesApi.excerpt(item, 90);
+      link.innerHTML = "<span class='meta'></span><span><strong></strong><p></p></span>";
+      link.querySelector(".meta").textContent = item.illustrative ? "Illustrative" : "Actor story";
+      link.querySelector("strong").textContent = storiesApi.credit(item);
+      link.querySelector("p").textContent = storiesApi.excerpt(item, 140);
       others.appendChild(link);
     });
     renderArtworkPanel(document.querySelector("[data-artwork-panel]"), story, true);

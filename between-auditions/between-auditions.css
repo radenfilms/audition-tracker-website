@@ -152,12 +152,33 @@
   color: var(--text);
   font: inherit;
 }
+.ba-form label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+.ba-form input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  flex: 0 0 auto;
+  accent-color: var(--turquoise);
+}
+.btn[hidden],
+[data-week][hidden],
+[data-artwork-panel][hidden],
+[data-story-article][hidden],
+[data-story-missing][hidden],
+[data-story-location][hidden] {
+  display: none !important;
+}
 
 .ba-choice { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 .ba-choice button[aria-pressed="true"] { border-color: var(--turquoise); color: var(--turquoise); }
 
 .ba-preview-canvas {
-  width: min(100%, 18rem);
+  width: min(100%, 24rem);
   height: auto;
   margin-top: 1rem;
   background: #080c0e;

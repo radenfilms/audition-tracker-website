@@ -60,11 +60,16 @@
     const limits = { story: 420, portrait: 320, square: 220 };
     const limit = limits[sizeKey] || 280;
     if (full.length <= limit) return { text: full, truncated: false };
-    const source = String(story.excerpt || full).trim();
-    const cut = source.length > limit ? source.slice(0, limit) : source;
-    const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" "));
-    const text = (stop > 48 ? cut.slice(0, stop + 1) : cut).trim();
-    return { text: text + (full.length > text.length ? "…" : ""), truncated: full.length > text.length };
+    const preferred = String(story.excerpt || "").trim();
+    if (preferred && preferred.length <= limit) {
+      return { text: preferred + "…", truncated: true };
+    }
+    const cut = full.slice(0, limit);
+    const sentence = cut.lastIndexOf(". ");
+    const space = cut.lastIndexOf(" ");
+    const stop = sentence > 48 ? sentence + 1 : space;
+    const text = (stop > 48 ? cut.slice(0, stop) : cut).trim();
+    return { text: text + "…", truncated: true };
   }
 
   function draw(canvas, story, options) {
