@@ -382,7 +382,7 @@
     reader.querySelector("[data-wall-reader-kicker]").textContent = story.illustrative ? "Illustrative story" : "Shared story";
     reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
     reader.querySelector("[data-wall-reader-text]").textContent = story.text;
-    reader.querySelector("[data-wall-reader-share]").href = "stories/?id=" + encodeURIComponent(story.id);
+    reader.querySelector("[data-wall-reader-share]").href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
     if (typeof reader.showModal === "function") reader.showModal();
     else reader.setAttribute("open", "");
   }
@@ -479,7 +479,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          _subject: "Living wall story published",
+          _subject: "Living wall story pending review",
           _template: "box",
           _captcha: "false",
           story: payload.story,
@@ -489,7 +489,7 @@
           email: payload.email || "(not given)",
           consent: "yes",
           termsVersion: payload.termsVersion,
-          status: "published"
+          status: "pending"
         })
       }).then(function (response) {
         if (!response.ok) throw new Error("submit failed");
@@ -510,7 +510,7 @@
       illustrative: false,
       featured: false,
       accent: (story && story.accent) || "turquoise",
-      status: "approved",
+      status: "pending",
       personal: true
     };
   }
@@ -522,13 +522,12 @@
       confirmForm.hidden = true;
       thanks.hidden = false;
       const personal = publishedFrom(payload, result);
-      state.config.stories = mergeStories([personal].concat(state.config.stories));
-      rememberPublished(personal);
+      personal.status = (result && result.status) || "pending";
+      if (window.ATStories) window.ATStories.rememberPending(personal);
       draft.hidden = true;
       input.value = "";
       sessionStorage.removeItem(DRAFT_KEY);
       root.classList.remove("is-confirming");
-      addPersonalCard(personal);
       if (mobileMq.matches) root.scrollIntoView({ block: "start" });
       localStorage.setItem("at-living-last-submit", String(Date.now()));
       track("living_wall_submit");

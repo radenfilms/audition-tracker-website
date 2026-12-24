@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Actor stories - Audition Tracker</title>
     <meta name="description" content="Stories shared by actors on the Audition Tracker living wall.">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://auditiontracker.co.uk/between-auditions/stories/">
+    <script>
+      const id = new URLSearchParams(location.search).get("id");
+      location.replace(id ? "/between-auditions/stories/" + encodeURIComponent(id) + "/" : "/between-auditions/stories/");
+    </script>
     <link rel="stylesheet" href="../assets/cinematic.css?v=20261223ad">
     <link rel="stylesheet" href="../assets/living-wall.css?v=20261223ao">
     <link rel="icon" type="image/png" href="../assets/at-logo-stars-bg.png">
