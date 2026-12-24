@@ -108,7 +108,7 @@ window.AT_HOME_ASSETS = {
       id: "rejection",
       title: "The Rejection That Wasn’t a Rejection",
       description: "A short film about the audition that did not book, and the door it still left open.",
-      poster: "assets/cinematic/stories/rejection-that-wasnt.webp",
+      poster: "assets/cinematic/stories/rejection-that-wasnt.webp?v=20261224g",
       video: null,
       status: "preview"
     },
@@ -122,9 +122,9 @@ window.AT_HOME_ASSETS = {
     },
     {
       id: "type",
-      title: "The Actor Who Didn’t Know His Type",
+      title: "The Actor Who Didn’t Know Her Type",
       description: "A short film about seeing the roles you keep being asked to play.",
-      poster: "assets/cinematic/stories/didnt-know-his-type.webp",
+      poster: "assets/cinematic/stories/didnt-know-his-type.webp?v=20261224g",
       video: null,
       status: "preview"
     },
@@ -140,7 +140,7 @@ window.AT_HOME_ASSETS = {
       id: "waiting",
       title: "The Actor Who Was Waiting",
       description: "A short film about the quiet stretch between tapes, and choosing to stay ready.",
-      poster: "assets/cinematic/stories/who-was-waiting.webp",
+      poster: "assets/cinematic/stories/who-was-waiting.webp?v=20261224g",
       video: null,
       status: "preview"
     }

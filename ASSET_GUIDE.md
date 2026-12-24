@@ -45,7 +45,7 @@ Current generated stills are 1280 × 720 or 720 × 1280. They are review placeho
 | `financials-actor-business.webp` | Ownership | 16:9 | Actor at home with notebook, receipts, laptop, coffee. Text space right. | Golden late light | Keep the desk scene |
 | `founder-marko.webp` | Founder | 4:5 | Authentic portrait of Marko Raden. | Warm practical interior | Keep the face |
 | `closing-actor-golden-light.webp` | Close | 16:9 | Silhouette through a backstage doorway into gold light. Text-safe dark left. | Warm finale | Use mobile file |
-| `stories/*.webp` | Story posters | 9:16 | Illustrated short-film posters, no lettering. Title is overlaid in HTML. | Cool with a little gold | Full poster |
+| `stories/*.webp` | Story posters | 9:16 | Illustrated short-film posters, alternating men and women, no lettering. Title is overlaid in HTML. | Cool with a little gold | Full poster |
 | `stories/the-professional.mp3` | The Professional | audio | Narration for The Professional story. Plays when that story image is clicked. | — | Keep the spoken story |
 
 ## Generation prompts
