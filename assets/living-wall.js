@@ -577,9 +577,6 @@
       showError("");
       updateDraft();
     });
-    input.addEventListener("focus", function () {
-      if (mobileMq.matches) root.classList.add("keyboard-open");
-    });
     input.addEventListener("blur", function () {
       window.setTimeout(function () { root.classList.remove("keyboard-open"); }, 180);
     });
@@ -606,7 +603,7 @@
       showError("");
       updateDraft();
       if (mobileMq.matches) root.scrollIntoView({ block: "start" });
-      input.focus();
+      else input.focus();
     });
     root.querySelector("[data-wall-again]").addEventListener("click", function () {
       thanks.hidden = true;
