@@ -248,7 +248,7 @@
     }
 
     if (document.querySelector(".wall-core, .hero-copy")) {
-      gsap.from(".wall-core > h1, .wall-core > .wall-secondary, .wall-core > .wall-support, .hero-copy > *", {
+      gsap.from(".wall-intro > h1, .wall-intro > .wall-secondary, .wall-intro > .wall-support, .hero-copy > *", {
         y: 24,
         opacity: 0,
         duration: 0.9,

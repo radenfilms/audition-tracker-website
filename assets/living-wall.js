@@ -94,8 +94,12 @@
   }
 
   function cardLimit() {
-    if (mobileMq.matches) return 2;
-    return 8;
+    if (!mobileMq.matches) return 8;
+    return window.innerHeight < 740 ? 2 : 3;
+  }
+
+  function rotateDelay() {
+    return mobileMq.matches ? 8000 : 16000;
   }
 
   function coreBox() {
@@ -185,17 +189,17 @@
     const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
     const w = card.el.offsetWidth || 180;
     const h = card.el.offsetHeight || 90;
-    const total = mobileMq.matches ? 2 : 8;
+    const total = cardLimit();
     const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + 0.22;
     const ring = 0.33 + (index % 3) * 0.035;
     const cx = width / 2 + Math.cos(angle) * width * ring;
     const cy = height / 2 + Math.sin(angle) * height * (ring + 0.02);
     card.slot = index;
     if (mobileMq.matches) {
-      const core = coreBox();
-      card.anchorX = index === 0 ? 14 : Math.max(14, width - w - 16);
-      card.anchorY = Math.max(core.bottom + 8, height - h - 78);
-      card.anchorY = Math.min(card.anchorY, Math.max(78, height - h - 56));
+      card.anchorX = 0;
+      card.anchorY = 0;
+      card.el.style.transform = "none";
+      return;
     } else {
       card.anchorX = cx - w / 2;
       card.anchorY = cy - h / 2;
@@ -250,7 +254,7 @@
   }
 
   function rebuildWall() {
-    stage.innerHTML = "";
+    stage.querySelectorAll(".wall-card").forEach(function (card) { card.remove(); });
     state.cards = [];
     const stories = pickStories([]);
     stories.forEach(function (story, index) { renderCard(story, index, stories.length); });
@@ -274,6 +278,11 @@
     state.driftY += (targetDriftY - state.driftY) * 0.06;
 
     state.cards.forEach(function (card, index) {
+      if (mobileMq.matches) {
+        card.el.style.transform = "none";
+        card.el.style.opacity = confirming ? "0" : "1";
+        return;
+      }
       const w = card.el.offsetWidth || 180;
       const h = card.el.offsetHeight || 90;
       if (card.anchorX == null) placeCard(card, index);
@@ -325,13 +334,13 @@
 
     if (moving && now > state.rotateAt) {
       rotateOne();
-      state.rotateAt = now + 16000;
+      state.rotateAt = now + rotateDelay();
     }
     window.requestAnimationFrame(draw);
   }
 
   function addPersonalCard(story) {
-    const slotIndex = mobileMq.matches ? 1 : 6;
+    const slotIndex = mobileMq.matches ? 0 : 6;
     const occupant = state.cards.find(function (card) { return card.slot === slotIndex; });
     if (occupant) {
       occupant.el.remove();
@@ -339,8 +348,9 @@
     }
     renderCard(story, slotIndex, slotIndex + 1);
     const card = state.cards[state.cards.length - 1];
-    card.el.classList.add("is-personal", "is-near");
+    card.el.classList.add("is-personal", "is-near", "is-fresh");
     card.el.querySelector(".wall-credit").textContent = "Your story";
+    if (mobileMq.matches) stage.insertBefore(card.el, stage.firstChild);
     placeCard(card, slotIndex);
   }
 
@@ -359,6 +369,9 @@
       card.el.querySelector("p").textContent = wallText(next);
       card.el.querySelector(".wall-credit").textContent = creditFor(next);
       card.el.setAttribute("aria-label", "Read the full story");
+      card.el.style.opacity = "1";
+      card.el.classList.add("is-fresh");
+      window.setTimeout(function () { card.el.classList.remove("is-fresh"); }, 1400);
     }, 420);
   }
 
@@ -515,6 +528,7 @@
       sessionStorage.removeItem(DRAFT_KEY);
       root.classList.remove("is-confirming");
       addPersonalCard(personal);
+      if (mobileMq.matches) root.scrollIntoView({ block: "start" });
       localStorage.setItem("at-living-last-submit", String(Date.now()));
       track("living_wall_submit");
       updateDraft();
@@ -563,9 +577,6 @@
       showError("");
       updateDraft();
     });
-    input.addEventListener("focus", function () {
-      if (mobileMq.matches) root.classList.add("keyboard-open");
-    });
     input.addEventListener("blur", function () {
       window.setTimeout(function () { root.classList.remove("keyboard-open"); }, 180);
     });
@@ -582,7 +593,7 @@
       updateScroll();
       shareBtn.disabled = true;
       showError("");
-      confirmForm.scrollIntoView({ block: "nearest" });
+      (mobileMq.matches ? draft : confirmForm).scrollIntoView({ block: "start" });
       confirmForm.querySelector("input[name='firstName']").focus();
     });
     root.querySelector("[data-wall-back]").addEventListener("click", function () {
@@ -591,7 +602,8 @@
       updateScroll();
       showError("");
       updateDraft();
-      input.focus();
+      if (mobileMq.matches) root.scrollIntoView({ block: "start" });
+      else input.focus();
     });
     root.querySelector("[data-wall-again]").addEventListener("click", function () {
       thanks.hidden = true;
@@ -660,7 +672,14 @@
       const locked = root.classList.contains("is-confirming") || root.classList.contains("is-submitting");
       state.scrollProgress = reduceMotion || locked ? 0 : progress;
       root.classList.toggle("is-leaving", !locked && progress > 0.18);
-      root.querySelector("[data-wall-core]").style.opacity = locked ? "1" : String(Math.max(0, 1 - progress * 1.35));
+      const fade = locked ? "1" : String(Math.max(0, 1 - progress * 1.35));
+      if (mobileMq.matches) {
+        [root.querySelector(".wall-intro"), root.querySelector(".wall-rail-label"), root.querySelector(".wall-compose"), stage].forEach(function (part) {
+          if (part) part.style.opacity = fade;
+        });
+      } else {
+        root.querySelector("[data-wall-core]").style.opacity = fade;
+      }
     }
 
     window.addEventListener("scroll", updateScroll, { passive: true });
@@ -688,7 +707,7 @@
   loadStories().then(function () {
     bind();
     rebuildWall();
-    state.rotateAt = performance.now() + 16000;
+    state.rotateAt = performance.now() + rotateDelay();
     window.requestAnimationFrame(draw);
   }).catch(function () {
     bind();
