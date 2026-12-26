@@ -12,6 +12,7 @@
 
 .living-wall {
   position: relative;
+  height: 100svh;
   min-height: 100svh;
   display: grid;
   place-items: center;
@@ -33,8 +34,8 @@
 .wall-shade {
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 44%, rgba(8, 12, 14, 0.16), rgba(8, 12, 14, 0.34) 62%, rgba(8, 12, 14, 0.55) 100%),
-    linear-gradient(180deg, rgba(8, 12, 14, 0.12), rgba(8, 12, 14, 0.32));
+    radial-gradient(ellipse at 50% 48%, rgba(8, 12, 14, 0.2) 0%, rgba(8, 12, 14, 0.36) 58%, rgba(8, 12, 14, 0.6) 100%),
+    linear-gradient(180deg, rgba(8, 12, 14, 0.22), rgba(8, 12, 14, 0.38));
 }
 
 .wall-atmosphere {
@@ -73,9 +74,10 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: min(18rem, 42vw);
+  z-index: var(--card-z, 10);
+  width: var(--card-w, min(16rem, 42vw));
   margin: 0;
-  padding: 0.35rem 0.2rem;
+  padding: 0.25rem 0.2rem;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -86,50 +88,55 @@
   cursor: pointer;
   pointer-events: auto;
   transform-origin: center center;
-  transition: border-color 0.35s ease, box-shadow 0.35s ease, filter 0.35s ease;
+  filter: var(--card-blur, none);
+  transition: color 0.3s ease, filter 0.3s ease, opacity 0.45s ease;
   will-change: transform, opacity;
 }
 .wall-card p {
   margin: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: var(--card-lines, 3);
+  line-clamp: var(--card-lines, 3);
   overflow: hidden;
   font-family: Fraunces, Georgia, serif;
-  font-size: 1.02rem;
-  line-height: 1.35;
+  font-size: var(--card-size, 0.96rem);
+  line-height: 1.3;
   font-weight: 500;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 16px rgba(8, 12, 14, 0.92), 0 0 2px rgba(8, 12, 14, 0.8);
+  text-shadow: 0 2px 16px rgba(8, 12, 14, 0.96), 0 0 3px rgba(8, 12, 14, 0.9);
+}
+.wall-card.is-newest p {
+  font-weight: 600;
 }
 .wall-card .wall-credit {
   display: block;
-  margin-top: 0.7rem;
+  margin-top: 0.38rem;
   color: #bfc9cd;
   font-family: Outfit, sans-serif;
-  font-size: 0.72rem;
+  font-size: var(--card-credit, 0.68rem);
   letter-spacing: 0.04em;
-  text-shadow: 0 2px 12px rgba(8, 12, 14, 0.9);
+  text-shadow: 0 2px 12px rgba(8, 12, 14, 0.92);
 }
 .wall-card[data-accent="turquoise"] { color: #f5f5f2; }
 .wall-card[data-accent="folly"] { color: #f5f5f2; }
 .wall-card[data-accent="gold"] { color: #f5f5f2; }
-.wall-card.is-near { width: min(20.5rem, 46vw); }
-.wall-card.is-far {
-  width: min(14.5rem, 36vw);
-  filter: blur(0.4px);
-  opacity: 0.72;
-}
 .wall-card.is-personal {
   color: #1de9b6;
+}
+.wall-card.is-personal .wall-credit {
+  color: rgba(29, 233, 182, 0.88);
+}
+.wall-card.is-fresh p {
+  text-shadow: 0 0 24px rgba(29, 233, 182, 0.45), 0 2px 16px rgba(8, 12, 14, 0.96);
 }
 .wall-card:hover,
 .wall-card:focus-visible,
 .wall-card.is-held {
-  filter: none;
-  opacity: 1;
+  z-index: 200 !important;
+  filter: none !important;
+  opacity: 1 !important;
   color: #ffffff;
   outline: none;
 }
@@ -142,13 +149,14 @@
 
 .wall-core {
   position: relative;
-  z-index: 4;
-  width: min(38rem, calc(100% - 2.4rem));
-  margin: 0 auto;
-  padding: calc(var(--nav-h) + 1.4rem) 1.1rem 4.5rem;
+  z-index: 120;
+  width: min(22.5rem, calc(100% - 2.4rem));
+  margin: calc(var(--nav-h) * 0.35) auto 0;
+  padding: 0.9rem 1rem 1rem;
   text-align: center;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.86) 0%, rgba(8, 12, 14, 0.58) 58%, transparent 80%);
+  background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.9) 0%, rgba(8, 12, 14, 0.68) 58%, transparent 82%);
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
 .wall-rail-label { display: none; }
 .wall-intro,
@@ -173,26 +181,28 @@
 .living-wall.hero h1 {
   margin: 0;
   max-width: none;
-  font-size: clamp(2.3rem, 5vw, 4.15rem);
-  line-height: 0.95;
+  font-size: clamp(1.4rem, 2.15vw, 1.95rem);
+  line-height: 0.98;
   text-wrap: balance;
 }
 .wall-secondary {
-  margin: 0.55rem 0 0;
+  margin: 0.3rem 0 0;
   font-family: Fraunces, Georgia, serif;
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-size: clamp(0.98rem, 1.35vw, 1.22rem);
   color: #f5f5f2;
 }
 .wall-support {
-  margin: 0.9rem auto 0;
-  max-width: 34rem;
+  margin: 0.45rem auto 0;
+  max-width: 19.5rem;
+  font-size: 0.8rem;
+  line-height: 1.36;
   color: #bfc9cd;
 }
 
 .wall-draft {
   position: relative;
   width: min(22rem, 100%);
-  margin: 1.15rem auto 0.35rem;
+  margin: 0.9rem auto 0.3rem;
   padding: 0.2rem 0.4rem;
   border: 0;
   border-radius: 0;
@@ -209,7 +219,7 @@
   line-clamp: 3;
   overflow: hidden;
   font-family: Fraunces, Georgia, serif;
-  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
   line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -220,19 +230,19 @@
 
 .wall-write {
   display: block;
-  margin-top: 1.15rem;
+  margin-top: 0.7rem;
 }
 .wall-write textarea {
   width: 100%;
-  min-height: 3.4rem;
-  max-height: 10.5rem;
+  min-height: 2.35rem;
+  max-height: 7.5rem;
   resize: none;
   overflow: auto;
   border: 0;
-  border-bottom: 1px solid rgba(245, 245, 242, 0.28);
+  border-bottom: 1px solid rgba(245, 245, 242, 0.3);
   background: transparent;
   color: #f5f5f2;
-  font: 500 1.25rem/1.4 Fraunces, Georgia, serif;
+  font: 500 0.98rem/1.38 Fraunces, Georgia, serif;
   text-align: center;
   outline: none;
 }
@@ -240,11 +250,22 @@
 .wall-write textarea:focus { border-bottom-color: #1de9b6; }
 
 .wall-compose > .wall-error {
-  margin: 0.55rem 0 0;
+  margin: 0.45rem 0 0;
   text-align: center;
 }
 
-.wall-actions { justify-content: center; }
+.wall-actions {
+  justify-content: center;
+  margin-top: 0.75rem;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+.wall-actions .btn {
+  min-height: 36px;
+  padding: 0.46rem 0.78rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
 .wall-actions .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -252,7 +273,7 @@
 
 .wall-confirm,
 .wall-thanks {
-  margin-top: 1rem;
+  margin-top: 0.8rem;
   text-align: left;
 }
 .wall-confirm,
@@ -296,7 +317,7 @@
 .wall-legal,
 .wall-error {
   color: #bfc9cd;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 .wall-error { color: #ff8aa6; }
 .wall-honey {
@@ -305,31 +326,44 @@
   width: 1px;
   height: 1px;
 }
-.wall-thanks { text-align: center; }
+.wall-thanks {
+  text-align: center;
+  font-size: 0.84rem;
+}
+.wall-thanks p {
+  margin: 0.35rem 0;
+}
 .wall-thanks-title {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.3rem;
   font-family: Fraunces, Georgia, serif;
-  font-size: 1.45rem;
+  font-size: 1.15rem;
+}
+.wall-thanks .btn {
+  min-height: 36px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.8rem;
+  margin-top: 0.45rem;
 }
 
 .wall-motion-toggle {
   position: absolute;
   left: max(1rem, calc((100% - 1180px) / 2));
-  bottom: 1.4rem;
-  z-index: 5;
+  bottom: 1.25rem;
+  z-index: 130;
   border: 1px solid rgba(245, 245, 242, 0.28);
   border-radius: 999px;
-  background: rgba(8, 12, 14, 0.45);
+  background: rgba(8, 12, 14, 0.55);
   color: #f5f5f2;
-  padding: 0.45rem 0.8rem;
+  padding: 0.4rem 0.75rem;
   font: inherit;
+  font-size: 0.82rem;
   cursor: pointer;
 }
-.living-wall .scroll-cue { z-index: 5; }
+.living-wall .scroll-cue { z-index: 130; }
 
 .living-wall.is-confirming {
-  min-height: 100svh;
   height: auto;
+  min-height: 100svh;
   overflow: visible;
   align-items: start;
 }
@@ -340,9 +374,12 @@
   bottom: auto;
 }
 .living-wall.is-confirming .wall-core {
-  padding-bottom: 2.5rem;
+  width: min(34rem, calc(100% - 2rem));
+  margin-top: calc(var(--nav-h) + 0.85rem);
+  margin-bottom: 2rem;
+  padding: 1.4rem 1.35rem 1.8rem;
   background: #0c1214;
-  border-radius: 1.4rem;
+  border-radius: 1.25rem;
 }
 .living-wall.is-confirming .wall-stage {
   opacity: 0;
@@ -398,185 +435,125 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
 .living-wall.is-leaving .wall-core { opacity: 0; transform: translateY(-12px); }
 .living-wall.is-submitting .wall-actions,
 .living-wall.is-submitting .wall-write,
-.living-wall.is-submitting .wall-error { opacity: 0; }
+.living-wall.is-submitting .wall-error { display: none; }
 
 @media (max-width: 900px) {
   .living-wall {
+    height: 100svh;
     min-height: 100svh;
-    height: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    padding: calc(var(--nav-h) + 0.55rem) 0 1rem;
-    overflow: visible;
+    padding: 0;
+    overflow: hidden;
   }
-  .wall-scene,
-  .wall-shade { z-index: 0; }
-  .wall-core { display: contents; }
-  .wall-intro,
-  .wall-rail-label,
-  .wall-compose,
-  .wall-motion-toggle {
-    position: relative;
-    z-index: 4;
+  .wall-scene img { object-position: 54% 46%; }
+  .wall-shade {
+    background:
+      radial-gradient(ellipse at 50% 49%, rgba(8, 12, 14, 0.24) 0%, rgba(8, 12, 14, 0.42) 58%, rgba(8, 12, 14, 0.66) 100%),
+      linear-gradient(180deg, rgba(8, 12, 14, 0.32), rgba(8, 12, 14, 0.42));
   }
-  .wall-intro {
-    order: 1;
-    width: auto;
-    margin: 0 1rem;
-    padding: 0.15rem 0.2rem 0.35rem;
-    text-align: center;
-    background: none;
+  .wall-card {
+    padding: 0.14rem 0.12rem;
+  }
+  .wall-card p {
+    line-height: 1.2;
+  }
+  .wall-card .wall-credit {
+    margin-top: 0.16rem;
+  }
+  .wall-core {
+    width: min(17.5rem, calc(100% - 2.4rem));
+    margin: calc(var(--nav-h) * 0.3) auto 0;
+    padding: 0.65rem 0.65rem 0.7rem;
+    background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.92) 0%, rgba(8, 12, 14, 0.72) 60%, transparent 86%);
   }
   .living-wall.hero h1 {
-    font-size: clamp(1.7rem, 7.4vw, 2.05rem);
-    line-height: 1.02;
+    font-size: clamp(1.12rem, 4.7vw, 1.38rem);
+    line-height: 1;
     max-width: none;
   }
   .wall-secondary {
-    margin-top: 0.28rem;
-    font-size: 1.12rem;
+    margin-top: 0.18rem;
+    font-size: clamp(0.84rem, 3.2vw, 0.98rem);
   }
   .wall-support {
-    margin-top: 0.4rem;
-    font-size: 0.84rem;
-    line-height: 1.35;
-  }
-  .wall-rail-label {
-    order: 2;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.75rem;
-    margin: 0.4rem 1.15rem 0;
-    color: #c5a46e;
+    margin-top: 0.26rem;
+    max-width: 15.5rem;
     font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-  .wall-rail-label span {
-    color: rgba(245, 245, 242, 0.62);
-    letter-spacing: 0.08em;
-  }
-  .wall-stage {
-    order: 3;
-    position: relative;
-    z-index: 3;
-    inset: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    overflow: visible;
-    padding: 0.45rem 1rem 0.35rem;
-    pointer-events: auto;
-  }
-  .wall-card,
-  .wall-card.is-near,
-  .wall-card.is-far {
-    position: relative;
-    left: auto;
-    top: auto;
-    flex: none;
-    width: 100%;
-    min-height: 0;
-    padding: 0.72rem 0.85rem 0.68rem;
-    border: 1px solid rgba(245, 245, 242, 0.16);
-    border-radius: 0.95rem;
-    background: rgba(8, 12, 14, 0.78);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-    filter: none;
-    opacity: 1;
-    transform: none !important;
-    transition: opacity 0.4s ease, border-color 0.35s ease;
-  }
-  .wall-card p {
-    font-size: 0.95rem;
-    line-height: 1.34;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-  .wall-card .wall-credit { margin-top: 0.4rem; }
-  .wall-card.is-fresh {
-    border-color: rgba(29, 233, 182, 0.42);
-  }
-  .wall-compose {
-    order: 4;
-    width: auto;
-    margin: 0.15rem 1rem 0;
-    padding: 0.15rem 0.15rem 0.2rem;
-    text-align: center;
+    line-height: 1.28;
   }
   .wall-write { margin-top: 0.35rem; }
   .wall-write textarea {
-    min-height: 2.6rem;
-    font-size: 1.05rem;
-    overflow: hidden;
+    min-height: 1.75rem;
+    max-height: 4.5rem;
+    font-size: 0.82rem;
+    line-height: 1.28;
   }
   .wall-actions {
-    margin-top: 0.75rem;
-    flex-direction: column;
+    margin-top: 0.48rem;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
   }
-  .wall-actions .btn { width: 100%; }
+  .wall-actions .btn {
+    min-height: 32px;
+    padding: 0.34rem 0.56rem;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
   .wall-fields { grid-template-columns: 1fr; }
-  .wall-scene img { object-position: 62% 42%; }
-  .wall-shade {
-    background:
-      linear-gradient(180deg, rgba(8, 12, 14, 0.72) 0%, rgba(8, 12, 14, 0.42) 34%, rgba(8, 12, 14, 0.55) 68%, rgba(8, 12, 14, 0.82) 100%);
-  }
-  .living-wall .scroll-cue { display: none; }
   .wall-motion-toggle {
-    order: 5;
-    position: relative;
-    z-index: 4;
-    left: auto;
-    bottom: auto;
-    align-self: flex-start;
-    margin: auto 0 0 1rem;
+    left: 0.75rem;
+    bottom: 0.7rem;
+    padding: 0.3rem 0.58rem;
+    font-size: 0.7rem;
+  }
+  .living-wall .scroll-cue {
+    display: block;
+    right: 0.85rem;
+    bottom: 0.88rem;
+    font-size: 0.64rem;
   }
   .living-wall.is-confirming {
-    padding-bottom: 1.4rem;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
   }
-  .living-wall.is-confirming .wall-stage,
-  .living-wall.is-confirming .wall-rail-label,
-  .living-wall.is-confirming .wall-write,
-  .living-wall.is-confirming .wall-actions,
-  .living-wall.is-confirming .wall-support { display: none; }
-  .living-wall.is-confirming .wall-draft { margin-top: 0.7rem; }
-  .living-wall.is-confirming .wall-compose {
-    margin-top: 0.8rem;
-    padding: 0.8rem 0.85rem 1rem;
+  .living-wall.is-confirming .wall-core {
+    width: calc(100% - 1.5rem);
+    margin-top: calc(var(--nav-h) + 0.5rem);
+    margin-bottom: 1.5rem;
+    padding: 1rem 0.95rem 1.35rem;
     background: #0c1214;
     border-radius: 1.1rem;
   }
+  .living-wall.is-confirming .wall-write,
+  .living-wall.is-confirming .wall-actions,
+  .living-wall.is-confirming .wall-support,
+  .living-wall.is-confirming .wall-motion-toggle,
+  .living-wall.is-confirming .scroll-cue { display: none; }
+  .living-wall.is-confirming .wall-draft { margin-top: 0.55rem; }
   .living-wall.is-confirming .wall-confirm .cta-row {
     flex-direction: column;
   }
   .living-wall.is-confirming .wall-confirm .cta-row .btn { width: 100%; }
-  .living-wall.is-confirming .wall-motion-toggle { display: none; }
   .living-wall.keyboard-open .wall-stage,
-  .living-wall.keyboard-open .wall-rail-label,
-  .living-wall.keyboard-open .wall-atmosphere { display: none; }
-  .living-wall.is-leaving .wall-intro,
-  .living-wall.is-leaving .wall-compose,
-  .living-wall.is-leaving .wall-stage {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
+  .living-wall.keyboard-open .wall-atmosphere,
+  .living-wall.keyboard-open .wall-motion-toggle,
+  .living-wall.keyboard-open .scroll-cue { opacity: 0.14; pointer-events: none; }
 }
 
-@media (max-width: 900px) and (max-height: 740px) {
-  .living-wall { padding-top: calc(var(--nav-h) + 0.3rem); }
-  .living-wall.hero h1 { font-size: 1.55rem; }
-  .wall-support { display: none; }
-  .wall-card p {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+@media (max-width: 900px) and (max-height: 700px) {
+  .wall-core {
+    width: min(16.2rem, calc(100% - 2.2rem));
+    padding: 0.52rem 0.55rem 0.58rem;
   }
+  .living-wall.hero h1 { font-size: 1.05rem; }
+  .wall-secondary { font-size: 0.8rem; }
+  .wall-support { font-size: 0.64rem; }
+  .wall-write textarea { font-size: 0.78rem; min-height: 1.6rem; }
+  .wall-actions .btn { min-height: 30px; padding: 0.3rem 0.48rem; font-size: 0.65rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wall-atmosphere span,
   .wall-card { animation: none !important; transition: none; }
-  .wall-card.is-far { filter: none; }
+  .wall-card { filter: none !important; }
 }
