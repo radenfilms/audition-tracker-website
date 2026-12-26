@@ -177,6 +177,9 @@
 [data-deleted-banner][hidden],
 [data-my-artwork-bar][hidden],
 [data-artwork-anon-wrap][hidden],
+[data-artwork-mode-wrap][hidden],
+[data-slide-nav][hidden],
+[data-download-current-slide][hidden],
 [data-story-article][hidden],
 [data-story-missing][hidden],
 [data-story-location][hidden] {
@@ -226,7 +229,30 @@
 }
 .ba-art-preview-wrap {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+.ba-slide-nav {
+  width: min(100%, 22rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.ba-slide-btn {
+  min-height: 36px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.84rem;
+}
+.ba-slide-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ba-slide-status {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 .ba-preview-canvas {
   width: min(100%, 22rem);

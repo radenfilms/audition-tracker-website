@@ -12,7 +12,7 @@
     <meta property="og:image" content="https://auditiontracker.co.uk/assets/og-share.jpg">
     <link rel="icon" type="image/png" href="/assets/at-logo-stars-bg.png">
     <link rel="stylesheet" href="/assets/cinematic.css?v=20261224i">
-    <link rel="stylesheet" href="/between-auditions/between-auditions.css?v=20261226f">
+    <link rel="stylesheet" href="/between-auditions/between-auditions.css?v=20261226g">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-W10GEZ22Q7"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -130,18 +130,31 @@
                                     <button class="btn btn-ghost" type="button" data-size="square" aria-pressed="false">Square (1:1)</button>
                                 </div>
                             </div>
+                            <div data-artwork-mode-wrap hidden>
+                                <p class="ba-art-label">Layout</p>
+                                <div class="ba-choice" role="group" aria-label="Artwork layout">
+                                    <button class="btn btn-ghost" type="button" data-mode="single" aria-pressed="true">Single card</button>
+                                    <button class="btn btn-ghost" type="button" data-mode="carousel" aria-pressed="false">Carousel</button>
+                                </div>
+                            </div>
                             <label class="ba-art-toggle" data-artwork-anon-wrap hidden>
                                 <input type="checkbox" data-artwork-anon>
                                 Keep artwork credit anonymous
                             </label>
                             <div class="ba-actions">
                                 <button class="btn btn-primary" type="button" data-download-art>Download PNG</button>
+                                <button class="btn btn-ghost" type="button" data-download-current-slide hidden>Download this slide</button>
                                 <button class="btn btn-ghost" type="button" data-share-art>Share image</button>
                                 <button class="btn btn-ghost" type="button" data-copy-link>Copy story link</button>
                             </div>
                         </div>
                         <div class="ba-art-preview-wrap">
                             <canvas class="ba-preview-canvas" data-artwork-preview width="1080" height="1920"></canvas>
+                            <div class="ba-slide-nav" data-slide-nav hidden>
+                                <button class="btn btn-ghost ba-slide-btn" type="button" data-slide-prev aria-label="Previous slide">← Prev</button>
+                                <span class="ba-slide-status" data-slide-status>Slide 1 of 2</span>
+                                <button class="btn btn-ghost ba-slide-btn" type="button" data-slide-next aria-label="Next slide">Next →</button>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -154,9 +167,9 @@
     </main>
 
     <script src="/assets/story-language.js?v=20261226f"></script>
-    <script src="/assets/between-auditions-stories.js?v=20261226f"></script>
-    <script src="/assets/story-artwork.js?v=20261226c"></script>
-    <script src="/between-auditions/stories.js?v=20261226f"></script>
+    <script src="/assets/between-auditions-stories.js?v=20261226g"></script>
+    <script src="/assets/story-artwork.js?v=20261226g"></script>
+    <script src="/between-auditions/stories.js?v=20261226g"></script>
     <script src="/between-auditions/site.js?v=20261224i"></script>
 </body>
 </html>

@@ -8,7 +8,9 @@
       safeTop: 230,
       safeBottom: 255,
       maxFont: 80,
-      minFont: 38
+      minFont: 38,
+      carouselFont: 58,
+      carouselMaxLines: 10
     },
     portrait: {
       width: 1080,
@@ -18,7 +20,9 @@
       safeTop: 106,
       safeBottom: 106,
       maxFont: 72,
-      minFont: 36
+      minFont: 36,
+      carouselFont: 54,
+      carouselMaxLines: 8
     },
     square: {
       width: 1080,
@@ -28,7 +32,9 @@
       safeTop: 92,
       safeBottom: 92,
       maxFont: 66,
-      minFont: 34
+      minFont: 34,
+      carouselFont: 48,
+      carouselMaxLines: 6
     }
   };
 
@@ -113,6 +119,15 @@
   const LOGO_SRC = "/assets/at-logo.png";
   const imageCache = new Map();
   let grainPatternCanvas = null;
+  let measureCtx = null;
+
+  function getMeasureCtx() {
+    if (!measureCtx) {
+      const c = document.createElement("canvas");
+      measureCtx = c.getContext("2d");
+    }
+    return measureCtx;
+  }
 
   function loadImage(src) {
     if (!src) return Promise.resolve(null);
@@ -231,6 +246,112 @@
     return { fontSize: minSize, lineHeight: lineHeight, lines: clipped, truncated: true };
   }
 
+  function splitIntoSentences(paragraph) {
+    const clean = String(paragraph || "").trim();
+    if (!clean) return [];
+    const parts = clean.match(/[^.!?…]+(?:[.!?…]+["”’')]*|$)/g);
+    if (!parts) return [clean];
+    return parts.map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  function splitLongSentence(ctx, sentence, maxWidth, maxLines) {
+    const words = String(sentence || "").trim().split(/\s+/).filter(Boolean);
+    const chunks = [];
+    let current = "";
+    words.forEach(function (word) {
+      const cand = current ? current + " " + word : word;
+      if (!current || wrapText(ctx, cand, maxWidth).length <= maxLines) {
+        current = cand;
+      } else {
+        chunks.push(current);
+        current = word;
+      }
+    });
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
+  function planSlides(story, options) {
+    const opts = options || {};
+    const text = String((story && story.text) || "").trim();
+    if (!text) return [""];
+
+    const sizeKey = SIZES[opts.size] ? opts.size : "story";
+    const size = SIZES[sizeKey];
+    const theme = TEMPLATES[opts.template] || TEMPLATES.gold;
+    const hasRail = theme.layout === "rail";
+    const textMaxW = hasRail ? (size.width - size.padX * 2 - 38) : (size.width - size.padX * 2);
+
+    const ctx = getMeasureCtx();
+    ctx.font = "500 " + size.carouselFont + "px Fraunces, Georgia, serif";
+
+    const fullLines = wrapText(ctx, text, textMaxW);
+    if (fullLines.length <= size.carouselMaxLines) {
+      return [text];
+    }
+
+    const maxSlides = 8;
+    const idealSlides = Math.min(maxSlides, Math.max(2, Math.ceil(fullLines.length / Math.max(3, size.carouselMaxLines - 1))));
+    const targetLines = Math.max(3, Math.min(size.carouselMaxLines, Math.ceil(fullLines.length / idealSlides)));
+
+    const paragraphs = text.split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+    const units = [];
+    paragraphs.forEach(function (para, pIdx) {
+      const sentences = splitIntoSentences(para);
+      sentences.forEach(function (sentence, sIdx) {
+        const chunks = wrapText(ctx, sentence, textMaxW).length > size.carouselMaxLines
+          ? splitLongSentence(ctx, sentence, textMaxW, targetLines)
+          : [sentence];
+        chunks.forEach(function (chunk, cIdx) {
+          units.push({
+            text: chunk,
+            newPara: pIdx > 0 && sIdx === 0 && cIdx === 0
+          });
+        });
+      });
+    });
+
+    const slides = [];
+    let current = "";
+    units.forEach(function (unit) {
+      if (!current) {
+        current = unit.text;
+        return;
+      }
+      const sep = unit.newPara ? "\n\n" : " ";
+      const cand = current + sep + unit.text;
+      const candLines = wrapText(ctx, cand, textMaxW).length;
+      const currLines = wrapText(ctx, current, textMaxW).length;
+
+      const preferBreakHere = unit.newPara && currLines >= Math.ceil(targetLines * 0.55) && slides.length < maxSlides - 1;
+      const exceedsTarget = candLines > targetLines && currLines >= Math.ceil(targetLines * 0.65) && slides.length < maxSlides - 1;
+      const exceedsHard = candLines > size.carouselMaxLines && slides.length < maxSlides - 1;
+
+      if (preferBreakHere || exceedsTarget || exceedsHard) {
+        slides.push(current);
+        current = unit.text;
+      } else {
+        current = cand;
+      }
+    });
+    if (current) slides.push(current);
+
+    // Avoid a tiny orphan last slide when we can merge or rebalance cleanly
+    if (slides.length >= 2) {
+      const last = slides[slides.length - 1];
+      const lastLines = wrapText(ctx, last, textMaxW).length;
+      if (lastLines < 2 || last.length < 30) {
+        const prev = slides[slides.length - 2];
+        const merged = prev + " " + last;
+        if (wrapText(ctx, merged, textMaxW).length <= size.carouselMaxLines + 1) {
+          slides.splice(slides.length - 2, 2, merged);
+        }
+      }
+    }
+
+    return slides.length ? slides : [text];
+  }
+
   function formatAttribution(story, options) {
     if (story.illustrative) return "Illustrative story";
     const forceAnon = !!(options && options.anonymous);
@@ -321,12 +442,38 @@
     }
   }
 
-  function getFooterMetrics(size, theme) {
+  function getFooterMetrics(size, theme, slideInfo) {
     const compact = size.height <= 1100;
     const centered = theme.layout === "centered";
+    const isIntermediate = !!(slideInfo && slideInfo.total > 1 && slideInfo.index < slideInfo.total - 1);
+    if (isIntermediate) {
+      return { logoSize: 0, reserve: centered ? 136 : 114 };
+    }
     const logoSize = centered ? (compact ? 114 : 132) : (compact ? 116 : 130);
-    const reserve = centered ? (logoSize + 116) : (logoSize + 88);
+    const extraDots = (slideInfo && slideInfo.total > 1 && centered) ? 26 : 0;
+    const reserve = (centered ? (logoSize + 116) : (logoSize + 88)) + extraDots;
     return { logoSize: logoSize, reserve: reserve };
+  }
+
+  function drawProgressDots(ctx, x, y, count, activeIndex, theme, align) {
+    const r = 5;
+    const gap = 18;
+    const totalW = (count - 1) * gap + r * 2;
+    let startX = x;
+    if (align === "center") startX = x - totalW / 2 + r;
+    else if (align === "right") startX = x - totalW + r;
+    else startX = x + r;
+
+    ctx.save();
+    for (let i = 0; i < count; i += 1) {
+      const cx = startX + i * gap;
+      ctx.beginPath();
+      ctx.arc(cx, y, i === activeIndex ? r + 1.5 : r, 0, Math.PI * 2);
+      ctx.fillStyle = i === activeIndex ? theme.accent : theme.accentSoft;
+      ctx.fill();
+    }
+    ctx.restore();
+    return totalW;
   }
 
   function drawLogo(ctx, logoImg, x, y, size) {
@@ -339,14 +486,50 @@
     ctx.restore();
   }
 
-  function drawFooter(ctx, size, theme, author, logoImg) {
+  function drawFooter(ctx, size, theme, author, logoImg, slideInfo) {
     const w = size.width;
     const h = size.height;
     const padX = size.padX;
     const footerBottom = h - size.safeBottom;
     const centered = theme.layout === "centered";
-    const metrics = getFooterMetrics(size, theme);
+    const isCarousel = !!(slideInfo && slideInfo.total > 1);
+    const isIntermediate = isCarousel && slideInfo.index < slideInfo.total - 1;
+    const metrics = getFooterMetrics(size, theme, slideInfo);
     const logoSize = metrics.logoSize;
+
+    if (isIntermediate) {
+      const counter = (slideInfo.index + 1) + " / " + slideInfo.total;
+      if (centered) {
+        drawProgressDots(ctx, w / 2, footerBottom - 96, slideInfo.total, slideInfo.index, theme, "center");
+        ctx.textAlign = "center";
+        ctx.fillStyle = theme.accent;
+        ctx.font = "600 24px Outfit, sans-serif";
+        ctx.fillText("SWIPE  →", w / 2, footerBottom - 46);
+        ctx.fillStyle = theme.dim;
+        ctx.font = "500 21px Outfit, sans-serif";
+        ctx.fillText("Between Auditions  ·  " + counter, w / 2, footerBottom - 8);
+        ctx.textAlign = "left";
+        return;
+      }
+
+      const ruleY = footerBottom - 70;
+      ctx.fillStyle = theme.accentSoft;
+      ctx.fillRect(padX, ruleY, w - padX * 2, 1.5);
+
+      const rowY = footerBottom - 20;
+      const dotsW = drawProgressDots(ctx, padX, rowY - 8, slideInfo.total, slideInfo.index, theme, "left");
+      ctx.textAlign = "left";
+      ctx.fillStyle = theme.dim;
+      ctx.font = "500 21px Outfit, sans-serif";
+      ctx.fillText("Between Auditions  ·  " + counter, padX + dotsW + 22, rowY);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = theme.accent;
+      ctx.font = "600 23px Outfit, sans-serif";
+      ctx.fillText("SWIPE  →", w - padX, rowY);
+      ctx.textAlign = "left";
+      return;
+    }
 
     if (centered) {
       const captionY = footerBottom - 4;
@@ -354,6 +537,10 @@
       const logoTop = logoBottom - logoSize;
       const authorY = logoTop - 12;
       const ruleY = authorY - 46;
+
+      if (isCarousel) {
+        drawProgressDots(ctx, w / 2, ruleY - 24, slideInfo.total, slideInfo.index, theme, "center");
+      }
 
       ctx.fillStyle = theme.accentSoft;
       ctx.fillRect(w / 2 - 44, ruleY, 88, 2);
@@ -383,6 +570,10 @@
     ctx.fillStyle = theme.accent;
     ctx.font = "600 30px Outfit, sans-serif";
     ctx.fillText(author, padX, authorY);
+
+    if (isCarousel) {
+      drawProgressDots(ctx, w - padX, authorY - 10, slideInfo.total, slideInfo.index, theme, "right");
+    }
 
     ctx.fillStyle = theme.accentSoft;
     ctx.fillRect(padX, ruleY, w - padX * 2, 1.5);
@@ -423,6 +614,13 @@
     const backdropImg = loaded[1];
     const logoImg = loaded[2];
 
+    const isCarousel = opts.mode === "carousel";
+    const slides = isCarousel ? planSlides(story, opts) : [String((story && story.text) || "").trim()];
+    const totalSlides = slides.length;
+    const slideIndex = Math.max(0, Math.min(totalSlides - 1, Number(opts.slideIndex) || 0));
+    const slideText = slides[slideIndex] || "";
+    const slideInfo = { index: slideIndex, total: totalSlides };
+
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext("2d");
@@ -457,16 +655,19 @@
     // Story text area bounded strictly between header and footer safe zones
     const textLeft = hasRail ? padX + 38 : padX;
     const textMaxW = hasRail ? (w - padX * 2 - 38) : (w - padX * 2);
-    const contentTop = size.safeTop + (hasRail ? 115 : 150);
-    const footerMetrics = getFooterMetrics(size, theme);
+    const contentTop = size.safeTop + (hasRail ? 115 : (slideIndex === 0 ? 150 : 108));
+    const footerMetrics = getFooterMetrics(size, theme, slideInfo);
     const footerTop = h - size.safeBottom - footerMetrics.reserve;
     const availableH = Math.max(240, footerTop - contentTop);
 
-    const fit = fitStoryLines(ctx, story.text, textMaxW, availableH, size);
+    const fitSize = totalSlides > 1
+      ? Object.assign({}, size, { maxFont: Math.min(size.maxFont, size.carouselFont + 8) })
+      : size;
+    const fit = fitStoryLines(ctx, slideText, textMaxW, availableH, fitSize);
     const blockH = fit.lines.length * fit.lineHeight + (fit.truncated ? 52 : 0);
     const startY = contentTop + Math.max(0, (availableH - blockH) / 2) + fit.fontSize * 0.85;
 
-    // Decorative quote mark or rail accent
+    // Decorative quote mark (opening slide only) or rail accent
     ctx.save();
     if (hasRail) {
       const railTop = startY - fit.fontSize * 0.85;
@@ -476,7 +677,7 @@
       railGrad.addColorStop(1, theme.accentSoft);
       ctx.fillStyle = railGrad;
       ctx.fillRect(padX, railTop, 5, railH);
-    } else {
+    } else if (slideIndex === 0) {
       const firstLineTop = startY - fit.fontSize * 0.85;
       const quoteClearance = firstLineTop - (size.safeTop + 68);
       if (quoteClearance >= 72) {
@@ -515,7 +716,8 @@
     ctx.restore();
 
     const author = formatAttribution(story, opts);
-    drawFooter(ctx, size, theme, author, logoImg);
+    drawFooter(ctx, size, theme, author, logoImg, slideInfo);
+    return slideInfo;
   }
 
   function toBlob(canvas) {
@@ -544,12 +746,26 @@
     return toBlob(canvas);
   }
 
+  async function renderAllBlobs(story, options) {
+    const opts = options || {};
+    const slides = opts.mode === "carousel" ? planSlides(story, opts) : [String((story && story.text) || "").trim()];
+    const blobs = [];
+    const canvas = document.createElement("canvas");
+    for (let i = 0; i < slides.length; i += 1) {
+      await draw(canvas, story, Object.assign({}, opts, { slideIndex: i }));
+      blobs.push(await toBlob(canvas));
+    }
+    return blobs;
+  }
+
   root.ATArtwork = {
     SIZES: SIZES,
     TEMPLATES: TEMPLATES,
     BACKDROPS: BACKDROPS,
+    planSlides: planSlides,
     draw: draw,
     renderBlob: renderBlob,
+    renderAllBlobs: renderAllBlobs,
     download: download
   };
 })(window);

@@ -25,6 +25,15 @@
     const canvas = root.querySelector("[data-artwork-preview]");
     const anonWrap = root.querySelector("[data-artwork-anon-wrap]");
     const anonInput = root.querySelector("[data-artwork-anon]");
+    const modeWrap = root.querySelector("[data-artwork-mode-wrap]");
+    const carouselModeBtn = root.querySelector("[data-mode='carousel']");
+    const slideNav = root.querySelector("[data-slide-nav]");
+    const slidePrev = root.querySelector("[data-slide-prev]");
+    const slideNext = root.querySelector("[data-slide-next]");
+    const slideStatus = root.querySelector("[data-slide-status]");
+    const downloadBtn = root.querySelector("[data-download-art]");
+    const downloadCurrentBtn = root.querySelector("[data-download-current-slide]");
+    const shareBtn = root.querySelector("[data-share-art]");
     const copyBtn = root.querySelector("[data-copy-link]");
     const note = root.querySelector("[data-artwork-note]");
 
@@ -33,23 +42,75 @@
     root._art = {
       story: story,
       published: !!published,
+      slideCount: 1,
       options: {
         template: defaultTemplate,
         backdrop: "waiting-room",
         size: "story",
+        mode: "single",
+        slideIndex: 0,
         anonymous: !hasNamedAuthor || !!story.anonymous
       }
     };
 
+    function syncCarouselControls() {
+      const current = root._art;
+      if (!current) return;
+      const planned = typeof artwork.planSlides === "function"
+        ? artwork.planSlides(current.story, current.options)
+        : [current.story.text];
+      const total = planned.length;
+      current.slideCount = total;
+
+      if (total <= 1) {
+        current.options.mode = "single";
+        current.options.slideIndex = 0;
+      } else if (current.options.slideIndex >= total) {
+        current.options.slideIndex = total - 1;
+      }
+
+      const isCarousel = current.options.mode === "carousel" && total > 1;
+      if (modeWrap) modeWrap.hidden = total <= 1;
+      if (carouselModeBtn) carouselModeBtn.textContent = "Carousel (" + total + " slides)";
+      setGroupPressed(root, "data-mode", isCarousel ? "carousel" : "single");
+
+      if (slideNav) slideNav.hidden = !isCarousel;
+      if (slideStatus) slideStatus.textContent = "Slide " + (current.options.slideIndex + 1) + " of " + total;
+      if (slidePrev) slidePrev.disabled = current.options.slideIndex <= 0;
+      if (slideNext) slideNext.disabled = current.options.slideIndex >= total - 1;
+
+      if (downloadBtn) {
+        downloadBtn.textContent = isCarousel ? ("Download all " + total + " slides") : "Download PNG";
+      }
+      if (downloadCurrentBtn) {
+        downloadCurrentBtn.hidden = !isCarousel;
+      }
+      if (shareBtn) {
+        shareBtn.textContent = isCarousel ? ("Share " + total + " slides") : "Share image";
+      }
+      if (note) {
+        const base = (current.published && !current.story.localOnly)
+          ? "Your story is live. Customise the look, download the PNG, or share your story link."
+          : "Your story is live on your wall. Customise the look and download or share your custom PNG artwork.";
+        note.textContent = total > 1
+          ? base + " Longer story — choose Carousel to split it cleanly across " + total + " slides."
+          : base;
+      }
+    }
+
     function paint() {
       const current = root._art;
       if (!current) return;
+      syncCarouselControls();
       artwork.draw(canvas, current.story, current.options);
     }
+
+    root._paintArtwork = paint;
 
     setGroupPressed(root, "data-template", root._art.options.template);
     setGroupPressed(root, "data-backdrop", root._art.options.backdrop);
     setGroupPressed(root, "data-size", root._art.options.size);
+    setGroupPressed(root, "data-mode", root._art.options.mode);
 
     if (anonWrap && anonInput) {
       anonWrap.hidden = !hasNamedAuthor;
@@ -61,12 +122,6 @@
       copyBtn.textContent = "Copy story link";
     }
 
-    if (note) {
-      note.textContent = (published && !story.localOnly)
-        ? "Your story is live. Customise the look, download the PNG, or share your story link."
-        : "Your story is live on your wall. Customise the look and download or share your custom PNG artwork.";
-    }
-
     if (!root._artBound) {
       root._artBound = true;
 
@@ -74,7 +129,7 @@
         button.addEventListener("click", function () {
           root._art.options.template = button.getAttribute("data-template");
           setGroupPressed(root, "data-template", root._art.options.template);
-          paint();
+          root._paintArtwork();
         });
       });
 
@@ -82,7 +137,7 @@
         button.addEventListener("click", function () {
           root._art.options.backdrop = button.getAttribute("data-backdrop");
           setGroupPressed(root, "data-backdrop", root._art.options.backdrop);
-          paint();
+          root._paintArtwork();
         });
       });
 
@@ -90,55 +145,143 @@
         button.addEventListener("click", function () {
           root._art.options.size = button.getAttribute("data-size");
           setGroupPressed(root, "data-size", root._art.options.size);
-          paint();
+          root._paintArtwork();
         });
       });
+
+      root.querySelectorAll("[data-mode]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          root._art.options.mode = button.getAttribute("data-mode");
+          root._art.options.slideIndex = 0;
+          root._paintArtwork();
+        });
+      });
+
+      if (slidePrev) {
+        slidePrev.addEventListener("click", function () {
+          if (root._art.options.slideIndex > 0) {
+            root._art.options.slideIndex -= 1;
+            root._paintArtwork();
+          }
+        });
+      }
+
+      if (slideNext) {
+        slideNext.addEventListener("click", function () {
+          if (root._art.options.slideIndex < root._art.slideCount - 1) {
+            root._art.options.slideIndex += 1;
+            root._paintArtwork();
+          }
+        });
+      }
 
       if (anonInput) {
         anonInput.addEventListener("change", function () {
           root._art.options.anonymous = anonInput.checked;
-          paint();
+          root._paintArtwork();
         });
       }
 
-      const downloadBtn = root.querySelector("[data-download-art]");
+      async function downloadSequential(blobs, prefix) {
+        for (let i = 0; i < blobs.length; i += 1) {
+          const name = blobs.length > 1
+            ? (prefix + "-slide-" + (i + 1) + "-of-" + blobs.length + ".png")
+            : (prefix + ".png");
+          artwork.download(blobs[i], name);
+          if (i < blobs.length - 1) {
+            await new Promise(function (resolve) { window.setTimeout(resolve, 220); });
+          }
+        }
+      }
+
       if (downloadBtn) {
         downloadBtn.addEventListener("click", async function () {
           const current = root._art;
+          const isCarousel = current.options.mode === "carousel" && current.slideCount > 1;
+          const prefix = "every-actor-has-a-story-" + current.options.template + "-" + current.options.size;
+          const prevLabel = downloadBtn.textContent;
+          downloadBtn.disabled = true;
+          downloadBtn.textContent = isCarousel ? "Rendering slides…" : "Rendering…";
+          try {
+            if (isCarousel && typeof artwork.renderAllBlobs === "function") {
+              const blobs = await artwork.renderAllBlobs(current.story, current.options);
+              await downloadSequential(blobs, prefix);
+            } else {
+              const blob = await artwork.renderBlob(current.story, current.options);
+              artwork.download(blob, prefix + ".png");
+            }
+            storiesApi.track("story_artwork_download", {
+              template: current.options.template,
+              backdrop: current.options.backdrop,
+              size: current.options.size,
+              mode: isCarousel ? "carousel" : "single",
+              slides: isCarousel ? current.slideCount : 1
+            });
+          } finally {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = prevLabel;
+          }
+        });
+      }
+
+      if (downloadCurrentBtn) {
+        downloadCurrentBtn.addEventListener("click", async function () {
+          const current = root._art;
           const blob = await artwork.renderBlob(current.story, current.options);
-          const name = "every-actor-has-a-story-" + current.options.template + "-" + current.options.size + ".png";
+          const name = "every-actor-has-a-story-" + current.options.template + "-" + current.options.size
+            + "-slide-" + (current.options.slideIndex + 1) + "-of-" + current.slideCount + ".png";
           artwork.download(blob, name);
           storiesApi.track("story_artwork_download", {
             template: current.options.template,
             backdrop: current.options.backdrop,
-            size: current.options.size
+            size: current.options.size,
+            mode: "carousel_single_slide"
           });
         });
       }
 
-      const shareBtn = root.querySelector("[data-share-art]");
       if (shareBtn) {
         shareBtn.addEventListener("click", async function () {
           const current = root._art;
-          const blob = await artwork.renderBlob(current.story, current.options);
-          const file = new File([blob], "every-actor-has-a-story.png", { type: "image/png" });
-          storiesApi.track("share_button_click", { kind: "story_artwork" });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: "Every Actor Has a Story",
-              text: "My story on Between Auditions."
+          const isCarousel = current.options.mode === "carousel" && current.slideCount > 1;
+          const prefix = "every-actor-has-a-story-" + current.options.template + "-" + current.options.size;
+          const prevLabel = shareBtn.textContent;
+          shareBtn.disabled = true;
+          shareBtn.textContent = isCarousel ? "Preparing slides…" : "Preparing…";
+          try {
+            const blobs = (isCarousel && typeof artwork.renderAllBlobs === "function")
+              ? await artwork.renderAllBlobs(current.story, current.options)
+              : [await artwork.renderBlob(current.story, current.options)];
+            const files = blobs.map(function (blob, idx) {
+              const fname = blobs.length > 1
+                ? ("every-actor-has-a-story-slide-" + (idx + 1) + "-of-" + blobs.length + ".png")
+                : "every-actor-has-a-story.png";
+              return new File([blob], fname, { type: "image/png" });
             });
-            return;
+            storiesApi.track("share_button_click", {
+              kind: isCarousel ? "story_artwork_carousel" : "story_artwork",
+              slides: files.length
+            });
+            if (navigator.canShare && navigator.canShare({ files: files })) {
+              await navigator.share({
+                files: files,
+                title: "Every Actor Has a Story",
+                text: "My story on Between Auditions."
+              });
+              return;
+            }
+            await downloadSequential(blobs, prefix);
+          } finally {
+            shareBtn.disabled = false;
+            shareBtn.textContent = prevLabel;
           }
-          artwork.download(blob, file.name);
         });
       }
 
       if (copyBtn) {
         copyBtn.addEventListener("click", async function () {
           const current = root._art;
-          if (!current || !current.published) return;
+          if (!current || !current.published || current.story.localOnly) return;
           await navigator.clipboard.writeText(storiesApi.storyUrl(current.story));
           copyBtn.textContent = "Link copied";
           storiesApi.track("share_button_click", { kind: "story_link" });
@@ -146,6 +289,11 @@
       }
     }
 
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (root._paintArtwork) root._paintArtwork();
+      });
+    }
     paint();
   }
 
