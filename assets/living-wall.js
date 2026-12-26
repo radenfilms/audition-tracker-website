@@ -71,7 +71,7 @@
   }
 
   function creditFor(story) {
-    if (story.personal) return story.status === "pending" ? "Your story · pending review" : "Your story";
+    if (story.personal) return "Your story";
     if (story.illustrative) return "Illustrative story";
     if (story.anonymous || !story.displayName) return "Anonymous actor";
     return story.location ? story.displayName + " · " + story.location : story.displayName;
@@ -575,22 +575,25 @@
     if (!reader) return;
     state.reading = true;
     document.body.classList.add("wall-reading");
-    const kicker = story.personal && story.status === "pending"
-      ? "Your story · pending review"
+    const kicker = story.personal
+      ? "Your story"
       : (story.illustrative ? "Illustrative story" : "Shared story");
     reader.querySelector("[data-wall-reader-kicker]").textContent = kicker;
     reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
     reader.querySelector("[data-wall-reader-text]").textContent = story.text;
     const shareLink = reader.querySelector("[data-wall-reader-share]");
     const isOwn = !!(story.personal || (window.ATStories && window.ATStories.isOwnStory(story)));
-    if (isOwn && story.status === "pending") {
+    const targetPath = (window.ATStories && typeof window.ATStories.storyPath === "function")
+      ? window.ATStories.storyPath(story)
+      : ("/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/");
+    if (isOwn && story.localOnly) {
       shareLink.href = "/between-auditions/stories/?preview=1&id=" + encodeURIComponent(story.id);
       shareLink.textContent = "Create story artwork";
     } else if (isOwn) {
-      shareLink.href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+      shareLink.href = targetPath;
       shareLink.textContent = "Open & create artwork";
     } else {
-      shareLink.href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+      shareLink.href = targetPath;
       shareLink.textContent = "Read story";
     }
     if (typeof reader.showModal === "function") reader.showModal();
@@ -667,19 +670,21 @@
     if (window.ATStories && typeof window.ATStories.submitStory === "function") {
       return window.ATStories.submitStory(payload, {
         submitEndpoint: state.config.submitEndpoint,
-        subject: "Living wall story pending review"
+        subject: "Living wall published story"
       });
     }
-    return Promise.resolve({ ok: true, delivered: false, status: "pending", id: "local-" + Date.now() });
+    const id = "story-" + Date.now();
+    return Promise.resolve({ ok: true, delivered: false, status: "approved", localOnly: true, id: id, slug: id });
   }
 
   function publishedFrom(payload, result) {
     const story = result && result.story ? result.story : null;
     const anonymous = story ? !!story.anonymous : (payload.anonymous || !payload.firstName);
     const nowIso = new Date().toISOString();
+    const id = (story && story.id) || (result && result.id) || ("story-" + Date.now());
     return {
-      id: (story && story.id) || (result && result.id) || ("local-" + Date.now()),
-      slug: (story && story.slug) || (result && result.slug) || "",
+      id: id,
+      slug: (story && story.slug) || (result && result.slug) || id,
       text: (story && story.text) || payload.story,
       displayName: anonymous ? "" : ((story && story.displayName) || payload.firstName),
       location: anonymous ? "" : ((story && story.location) || payload.location),
@@ -687,7 +692,8 @@
       illustrative: false,
       featured: false,
       accent: (story && story.accent) || "turquoise",
-      status: (result && result.status) || (story && story.status) || "pending",
+      status: (result && result.status) || (story && story.status) || "approved",
+      localOnly: !!(result && result.localOnly),
       submittedAt: nowIso,
       publishedAt: nowIso,
       personal: true
@@ -704,8 +710,8 @@
       const mailtoLink = thanks.querySelector("[data-wall-mailto]");
       if (thanksCopy) {
         thanksCopy.textContent = (result && result.delivered === false)
-          ? "Your story is saved on this device and ready for artwork. Automatic inbox delivery was blocked by your browser or network — you can also email it to us for review."
-          : "Thank you for sharing your experience. It will appear on the wall after it is approved. You can create artwork for your story while you wait.";
+          ? "Your story is live on your wall and ready for artwork. Automatic inbox copy was blocked by your browser or network — you can also email us a copy."
+          : "Thank you for sharing your experience. Your story is live on the wall and you can create custom artwork for it now.";
       }
       if (mailtoLink) {
         const showMailto = !!(result && result.delivered === false && result.mailtoUrl);
@@ -713,7 +719,7 @@
         if (showMailto) mailtoLink.href = result.mailtoUrl;
       }
       const personal = publishedFrom(payload, result);
-      if (personal.status === "approved") rememberPublished(personal);
+      rememberPublished(personal);
       if (window.ATStories) {
         if (typeof window.ATStories.rememberAuthored === "function") window.ATStories.rememberAuthored(personal);
         else window.ATStories.rememberPending(personal);
