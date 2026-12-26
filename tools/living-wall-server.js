@@ -314,8 +314,8 @@ async function handleApi(req, res) {
       anonymous: anonymous,
       email: email,
       submittedAt: now,
-      publishedAt: "",
-      status: "pending",
+      publishedAt: now,
+      status: "approved",
       featured: false,
       accent: accents[Math.floor(Math.random() * accents.length)],
       illustrative: false,
@@ -331,15 +331,16 @@ async function handleApi(req, res) {
       ok: true,
       id: record.id,
       slug: record.slug,
-      status: "pending",
+      status: "approved",
       story: {
         id: record.id,
         slug: record.slug,
         text: record.text,
         displayName: record.anonymous ? "" : record.displayName,
+        location: record.anonymous ? "" : record.location,
         anonymous: record.anonymous,
         accent: record.accent,
-        status: "pending"
+        status: "approved"
       }
     });
   }

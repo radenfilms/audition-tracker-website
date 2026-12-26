@@ -57,14 +57,14 @@
     }
 
     if (copyBtn) {
-      copyBtn.hidden = !published;
+      copyBtn.hidden = !published || !!story.localOnly;
       copyBtn.textContent = "Copy story link";
     }
 
     if (note) {
-      note.textContent = published
-        ? "This is your published story. Customise the look, download the PNG, or share your story link."
-        : "Your story is pending review. You can customise and download private artwork for your own story now.";
+      note.textContent = (published && !story.localOnly)
+        ? "Your story is live. Customise the look, download the PNG, or share your story link."
+        : "Your story is live on your wall. Customise the look and download or share your custom PNG artwork.";
     }
 
     if (!root._artBound) {
@@ -198,6 +198,16 @@
     if (stories) myBar._stories = stories;
   }
 
+  function createStoryListItem(story) {
+    const link = document.createElement("a");
+    link.href = storiesApi.storyPath(story);
+    link.innerHTML = "<span class='meta'></span><span><strong></strong><p></p></span>";
+    link.querySelector(".meta").textContent = story.illustrative ? "Illustrative" : (story.personal ? "Your story" : "Actor story");
+    link.querySelector("strong").textContent = storiesApi.credit(story);
+    link.querySelector("p").textContent = storiesApi.excerpt(story, 180);
+    return link;
+  }
+
   function bindForm(form) {
     if (!form || form._bound) return;
     form._bound = true;
@@ -241,35 +251,42 @@
 
       storiesApi.submitStory(payload, {
         submitEndpoint: formConfig.submitEndpoint,
-        subject: "Between Auditions story pending review"
+        subject: "Between Auditions published story"
       }).then(function (result) {
-        const pending = {
-          id: (result && result.id) || ("pending-" + Date.now()),
-          slug: (result && result.slug) || "",
+        const id = (result && result.id) || ("story-" + Date.now());
+        const published = {
+          id: id,
+          slug: (result && result.slug) || id,
           text: payload.story,
           displayName: payload.anonymous ? "" : payload.firstName,
           location: payload.anonymous ? "" : payload.location,
           anonymous: payload.anonymous || !payload.firstName,
           accent: (result && result.story && result.story.accent) || "gold",
-          status: (result && result.status) || "pending"
+          status: (result && result.status) || "approved",
+          localOnly: !!(result && result.localOnly),
+          personal: true,
+          illustrative: false
         };
-        storiesApi.rememberAuthored(pending);
+        storiesApi.rememberPublished(published);
+        storiesApi.rememberAuthored(published);
         storiesApi.track("story_submit");
+        const list = document.querySelector("[data-story-list]");
+        if (list) list.prepend(createStoryListItem(published));
         form.reset();
         const anonField = form.querySelector("[name='anonymous']");
         if (anonField) anonField.checked = true;
         if (result && result.delivered === false) {
           setSuccessWithFallback(
             success,
-            "Your story is saved on this device and your artwork is ready below. Automatic inbox delivery was blocked by your browser or network —",
+            "Your story is now on your wall and your artwork is ready below. Automatic inbox copy was blocked by your browser or network —",
             result.mailtoUrl
           );
         } else {
-          setStatus(success, "Your story is pending review. You can customise and download your story artwork below.", "success");
+          setStatus(success, "Your story is live on the wall. You can customise and download your story artwork below.", "success");
         }
         refreshMyArtworkBar();
         const panel = document.querySelector("[data-artwork-panel]");
-        renderArtworkPanel(panel, pending, pending.status === "approved");
+        renderArtworkPanel(panel, published, published.status === "approved");
         if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
       }).catch(function (err) {
         showError((err && (err.userMessage || err.message)) || "Your story could not be sent. Your words are still here.");
@@ -298,13 +315,7 @@
     }
     const list = document.querySelector("[data-story-list]");
     config.stories.forEach(function (story) {
-      const link = document.createElement("a");
-      link.href = storiesApi.storyPath(story);
-      link.innerHTML = "<span class='meta'></span><span><strong></strong><p></p></span>";
-      link.querySelector(".meta").textContent = story.illustrative ? "Illustrative" : "Actor story";
-      link.querySelector("strong").textContent = storiesApi.credit(story);
-      link.querySelector("p").textContent = storiesApi.excerpt(story, 180);
-      list.appendChild(link);
+      list.appendChild(createStoryListItem(story));
     });
     const surprise = document.querySelector("[data-surprise]");
     if (surprise) {

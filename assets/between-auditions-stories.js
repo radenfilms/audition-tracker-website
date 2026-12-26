@@ -32,7 +32,11 @@
   }
 
   function storyPath(story) {
-    return "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+    const slug = encodeURIComponent(story.slug || story.id);
+    if (story && story.localOnly) {
+      return "/between-auditions/stories/story.html?slug=" + slug;
+    }
+    return "/between-auditions/stories/" + slug + "/";
   }
 
   function storyUrl(story) {
@@ -52,6 +56,27 @@
     catch (err) { return []; }
   }
 
+  function rememberPublished(story) {
+    if (!story || !story.text) return;
+    const record = Object.assign({}, story, {
+      id: story.id || ("story-" + Date.now()),
+      slug: story.slug || story.id || ("story-" + Date.now()),
+      status: "approved",
+      illustrative: false,
+      personal: true,
+      publishedAt: story.publishedAt || story.submittedAt || new Date().toISOString()
+    });
+    try {
+      const list = localPublished().filter(function (item) {
+        if (record.id && item.id === record.id) return false;
+        if (record.slug && item.slug && item.slug === record.slug) return false;
+        return true;
+      });
+      list.unshift(record);
+      localStorage.setItem("at-living-published", JSON.stringify(list.slice(0, 40)));
+    } catch (err) {}
+  }
+
   function authoredStories() {
     try {
       const stored = JSON.parse(localStorage.getItem(AUTHORED_KEY) || "[]");
@@ -63,18 +88,21 @@
 
   function rememberAuthored(story) {
     if (!story || !story.text) return;
+    const id = story.id || ("story-" + Date.now());
     const record = {
-      id: story.id || ("authored-" + Date.now()),
-      slug: story.slug || "",
+      id: id,
+      slug: story.slug || id,
       text: story.text,
       displayName: story.displayName || "",
       location: story.location || "",
       anonymous: !!story.anonymous,
       accent: story.accent || "gold",
-      status: story.status || "pending",
+      status: story.status || "approved",
       submittedAt: story.submittedAt || new Date().toISOString(),
+      publishedAt: story.publishedAt || story.submittedAt || new Date().toISOString(),
       illustrative: false,
-      personal: true
+      personal: true,
+      localOnly: !!story.localOnly
     };
     try {
       const list = authoredStories().filter(function (item) {
@@ -135,9 +163,14 @@
     return Promise.all([fromApi, fromFile]).then(function (results) {
       const apiData = results[0];
       const fileData = results[1] || {};
-      const apiStories = apiData && Array.isArray(apiData.stories) ? approved(apiData.stories) : [];
+      const apiLive = !!(apiData && Array.isArray(apiData.stories));
+      const apiStories = apiLive ? approved(apiData.stories) : [];
       const fileStories = approved(fileData.stories || []);
-      const stories = apiStories.length ? apiStories : fileStories;
+      const baseStories = apiStories.length ? apiStories : fileStories;
+      const localStories = approved(localPublished()).map(function (story) {
+        return apiLive ? story : Object.assign({}, story, { localOnly: true });
+      });
+      const stories = approved(localStories.concat(baseStories));
       const weekId = (apiData && apiData.storyOfTheWeek) || fileData.storyOfTheWeek || "";
       const week = stories.find(function (story) { return story.id === weekId || story.slug === weekId; })
         || stories.find(function (story) { return story.featured; })
@@ -148,7 +181,7 @@
         storyOfTheWeek: week,
         termsVersion: fileData.termsVersion || "2026-12-23",
         submitEndpoint: fileData.submitEndpoint || "https://formsubmit.co/ajax/info@auditiontracker.co.uk",
-        apiLive: !!(apiData && Array.isArray(apiData.stories))
+        apiLive: apiLive
       };
     });
   }
@@ -198,7 +231,7 @@
     // Use FormData without Content-Type: application/json so the browser sends a
     // CORS-simple POST with no OPTIONS preflight that proxies/CDNs can reject.
     const formData = new FormData();
-    formData.append("_subject", opts.subject || "Between Auditions story pending review");
+    formData.append("_subject", opts.subject || "Between Auditions published story");
     formData.append("_template", "box");
     formData.append("_captcha", "false");
     formData.append("story", payload.story || "");
@@ -208,7 +241,7 @@
     formData.append("email", payload.email || "(not given)");
     formData.append("consent", "yes");
     formData.append("termsVersion", payload.termsVersion || "2026-12-23");
-    formData.append("status", "pending");
+    formData.append("status", "approved");
 
     let delivered = false;
     const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -227,12 +260,15 @@
       if (timer) root.clearTimeout(timer);
     }
 
+    const id = "story-" + Date.now();
     return {
       ok: true,
       delivered: delivered,
       mode: delivered ? "email" : "local",
-      status: "pending",
-      id: "pending-" + Date.now(),
+      status: "approved",
+      localOnly: true,
+      id: id,
+      slug: id,
       mailtoUrl: storyMailto(payload)
     };
   }
@@ -260,6 +296,7 @@
     storyUrl: storyUrl,
     excerpt: excerpt,
     localPublished: localPublished,
+    rememberPublished: rememberPublished,
     authoredStories: authoredStories,
     rememberAuthored: rememberAuthored,
     latestAuthored: latestAuthored,
