@@ -21,7 +21,7 @@
   const LANGUAGE_MESSAGE = "Please rewrite your story without cursing or offensive language.";
 
   const state = {
-    config: { termsVersion: "2026-12-23", submitEndpoint: "", stories: [] },
+    config: { termsVersion: "2026-12-23", submitEndpoint: "https://formsubmit.co/ajax/info@auditiontracker.co.uk", stories: [] },
     cards: [],
     paused: reduceMotion,
     inView: true,
@@ -91,9 +91,11 @@
   }
 
   function rememberPublished(story) {
-    const stories = localPublished().filter(function (item) { return item.id !== story.id; });
-    stories.unshift(story);
-    localStorage.setItem(PUBLISHED_KEY, JSON.stringify(stories.slice(0, 40)));
+    try {
+      const stories = localPublished().filter(function (item) { return item.id !== story.id; });
+      stories.unshift(story);
+      localStorage.setItem(PUBLISHED_KEY, JSON.stringify(stories.slice(0, 40)));
+    } catch (err) {}
   }
 
   function sessionPending() {
@@ -611,8 +613,8 @@
     const confirming = root.classList.contains("is-confirming");
     draft.hidden = !confirming || text.trim().length === 0;
     draftText.textContent = text;
-    shareBtn.disabled = text.trim().length < 12 || state.submitting;
-    sessionStorage.setItem(DRAFT_KEY, text);
+    shareBtn.disabled = text.trim().length === 0 || state.submitting;
+    try { sessionStorage.setItem(DRAFT_KEY, text); } catch (err) {}
     const width = Math.min(352, Math.max(220, 180 + Math.min(text.length, 180) * 0.7));
     draft.style.width = width + "px";
     growInput();
@@ -661,49 +663,14 @@
     return "";
   }
 
-  function readJson(response) {
-    return response.json().catch(function () { return null; });
-  }
-
   function submitStory(payload) {
-    return fetch("/api/wall/stories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload)
-    }).then(function (response) {
-      return readJson(response).then(function (data) {
-        if (response.status === 404 || response.status === 405 || !data) return null;
-        if (!response.ok) {
-          const error = new Error((data && data.error) || "submit failed");
-          error.userMessage = (data && data.error) || "Your story could not be sent. Your words are still here. Please try again.";
-          throw error;
-        }
-        return data;
+    if (window.ATStories && typeof window.ATStories.submitStory === "function") {
+      return window.ATStories.submitStory(payload, {
+        submitEndpoint: state.config.submitEndpoint,
+        subject: "Living wall story pending review"
       });
-    }).catch(function (error) {
-      if (error && error.userMessage) throw error;
-      if (!state.config.submitEndpoint) throw new Error("no endpoint");
-      return fetch(state.config.submitEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          _subject: "Living wall story pending review",
-          _template: "box",
-          _captcha: "false",
-          story: payload.story,
-          firstName: payload.firstName || "(not given)",
-          location: payload.location || "(not given)",
-          anonymous: payload.anonymous ? "yes" : "no",
-          email: payload.email || "(not given)",
-          consent: "yes",
-          termsVersion: payload.termsVersion,
-          status: "pending"
-        })
-      }).then(function (response) {
-        if (!response.ok) throw new Error("submit failed");
-        return response.json().catch(function () { return { ok: true }; });
-      });
-    });
+    }
+    return Promise.resolve({ ok: true, delivered: false, status: "pending", id: "local-" + Date.now() });
   }
 
   function publishedFrom(payload, result) {
@@ -733,6 +700,18 @@
     window.setTimeout(function () {
       confirmForm.hidden = true;
       thanks.hidden = false;
+      const thanksCopy = thanks.querySelector("[data-wall-thanks-copy]");
+      const mailtoLink = thanks.querySelector("[data-wall-mailto]");
+      if (thanksCopy) {
+        thanksCopy.textContent = (result && result.delivered === false)
+          ? "Your story is saved on this device and ready for artwork. Automatic inbox delivery was blocked by your browser or network — you can also email it to us for review."
+          : "Thank you for sharing your experience. It will appear on the wall after it is approved. You can create artwork for your story while you wait.";
+      }
+      if (mailtoLink) {
+        const showMailto = !!(result && result.delivered === false && result.mailtoUrl);
+        mailtoLink.hidden = !showMailto;
+        if (showMailto) mailtoLink.href = result.mailtoUrl;
+      }
       const personal = publishedFrom(payload, result);
       if (personal.status === "approved") rememberPublished(personal);
       if (window.ATStories) {
@@ -741,14 +720,14 @@
       }
       draft.hidden = true;
       input.value = "";
-      sessionStorage.removeItem(DRAFT_KEY);
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch (err) {}
       root.classList.remove("is-confirming");
       window.scrollTo({ top: 0, behavior: "auto" });
       state.scrollProgress = 0;
       root.classList.remove("is-leaving");
       coreEl.style.opacity = "1";
       addPersonalCard(personal);
-      localStorage.setItem("at-living-last-submit", String(Date.now()));
+      try { localStorage.setItem("at-living-last-submit", String(Date.now())); } catch (err) {}
       track("living_wall_submit");
       updateDraft();
     }, reduceMotion ? 0 : 700);
@@ -760,15 +739,19 @@
       return response.json();
     }).catch(function () { return null; });
 
-    return fromApi.then(function (apiData) {
-      return fetch("assets/living-wall-stories.json").then(function (response) { return response.json(); }).then(function (fileData) {
-        state.config.termsVersion = fileData.termsVersion;
-        state.config.submitEndpoint = fileData.submitEndpoint;
-        state.apiLive = !!(apiData && Array.isArray(apiData.stories));
-        const apiStories = state.apiLive ? apiData.stories.filter(publicStory) : [];
-        const fileStories = (fileData.stories || []).filter(publicStory);
-        state.config.stories = mergeStories(apiStories.length ? apiStories : fileStories, sessionPending());
-      });
+    const fromFile = fetch("assets/living-wall-stories.json").then(function (response) {
+      return response.json();
+    });
+
+    return Promise.all([fromApi, fromFile]).then(function (results) {
+      const apiData = results[0];
+      const fileData = results[1] || {};
+      if (fileData.termsVersion) state.config.termsVersion = fileData.termsVersion;
+      if (fileData.submitEndpoint) state.config.submitEndpoint = fileData.submitEndpoint;
+      state.apiLive = !!(apiData && Array.isArray(apiData.stories));
+      const apiStories = state.apiLive ? apiData.stories.filter(publicStory) : [];
+      const fileStories = (fileData.stories || []).filter(publicStory);
+      state.config.stories = mergeStories(apiStories.length ? apiStories : fileStories, sessionPending());
     });
   }
 
@@ -788,7 +771,8 @@
   }
 
   function bind() {
-    const saved = sessionStorage.getItem(DRAFT_KEY);
+    let saved = "";
+    try { saved = sessionStorage.getItem(DRAFT_KEY) || ""; } catch (err) {}
     if (saved) input.value = saved;
     updateDraft();
 
@@ -802,7 +786,13 @@
 
     shareBtn.addEventListener("click", function () {
       if (shareBtn.disabled) return;
-      const language = languageProblem({ story: input.value.trim(), firstName: "", location: "" });
+      const trimmed = input.value.trim();
+      if (trimmed.length < 12) {
+        showError("Write a little more of your story before sharing.");
+        input.focus();
+        return;
+      }
+      const language = languageProblem({ story: trimmed, firstName: "", location: "" });
       if (language) {
         showError(language);
         return;
@@ -813,7 +803,7 @@
       shareBtn.disabled = true;
       showError("");
       updateDraft();
-      (mobileMq.matches ? draft : confirmForm).scrollIntoView({ block: "start" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       confirmForm.querySelector("input[name='firstName']").focus();
     });
     root.querySelector("[data-wall-back]").addEventListener("click", function () {
@@ -835,8 +825,12 @@
       input.focus();
     });
 
+    const confirmSubmitBtn = confirmForm.querySelector("button[type='submit']");
+    const confirmSubmitLabel = confirmSubmitBtn ? confirmSubmitBtn.textContent : "Send my story";
+
     confirmForm.addEventListener("submit", function (event) {
       event.preventDefault();
+      if (state.submitting) return;
       const payload = payloadFromForm();
       const problem = validate(payload);
       if (problem) {
@@ -844,12 +838,24 @@
         return;
       }
       state.submitting = true;
+      if (confirmSubmitBtn) {
+        confirmSubmitBtn.disabled = true;
+        confirmSubmitBtn.textContent = "Sending…";
+      }
       showError("");
       submitStory(payload).then(function (result) {
         state.submitting = false;
+        if (confirmSubmitBtn) {
+          confirmSubmitBtn.disabled = false;
+          confirmSubmitBtn.textContent = confirmSubmitLabel;
+        }
         playSubmission(payload, result);
       }).catch(function (error) {
         state.submitting = false;
+        if (confirmSubmitBtn) {
+          confirmSubmitBtn.disabled = false;
+          confirmSubmitBtn.textContent = confirmSubmitLabel;
+        }
         updateDraft();
         showError((error && error.userMessage) || "Your story could not be sent. Your words are still here. Please try again.");
       });
@@ -926,8 +932,9 @@
     }, 180);
   });
 
+  bind();
+
   loadStories().then(function () {
-    bind();
     rebuildWall(false);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
@@ -937,7 +944,6 @@
     state.rotateAt = performance.now() + rotateDelay();
     window.requestAnimationFrame(draw);
   }).catch(function () {
-    bind();
     window.requestAnimationFrame(draw);
   });
 })();

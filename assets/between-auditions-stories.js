@@ -128,27 +128,113 @@
       return response.json();
     }).catch(function () { return null; });
 
-    return fromApi.then(function (apiData) {
-      return fetch("/assets/living-wall-stories.json").then(function (response) {
-        return response.json();
-      }).then(function (fileData) {
-        const apiStories = apiData && Array.isArray(apiData.stories) ? approved(apiData.stories) : [];
-        const fileStories = approved(fileData.stories || []);
-        const stories = apiStories.length ? apiStories : fileStories;
-        const weekId = (apiData && apiData.storyOfTheWeek) || fileData.storyOfTheWeek || "";
-        const week = stories.find(function (story) { return story.id === weekId || story.slug === weekId; })
-          || stories.find(function (story) { return story.featured; })
-          || stories[0]
-          || null;
-        return {
-          stories: stories,
-          storyOfTheWeek: week,
-          termsVersion: fileData.termsVersion || "2026-12-23",
-          submitEndpoint: fileData.submitEndpoint || "",
-          apiLive: !!(apiData && Array.isArray(apiData.stories))
-        };
-      });
+    const fromFile = fetch("/assets/living-wall-stories.json").then(function (response) {
+      return response.json();
     });
+
+    return Promise.all([fromApi, fromFile]).then(function (results) {
+      const apiData = results[0];
+      const fileData = results[1] || {};
+      const apiStories = apiData && Array.isArray(apiData.stories) ? approved(apiData.stories) : [];
+      const fileStories = approved(fileData.stories || []);
+      const stories = apiStories.length ? apiStories : fileStories;
+      const weekId = (apiData && apiData.storyOfTheWeek) || fileData.storyOfTheWeek || "";
+      const week = stories.find(function (story) { return story.id === weekId || story.slug === weekId; })
+        || stories.find(function (story) { return story.featured; })
+        || stories[0]
+        || null;
+      return {
+        stories: stories,
+        storyOfTheWeek: week,
+        termsVersion: fileData.termsVersion || "2026-12-23",
+        submitEndpoint: fileData.submitEndpoint || "https://formsubmit.co/ajax/info@auditiontracker.co.uk",
+        apiLive: !!(apiData && Array.isArray(apiData.stories))
+      };
+    });
+  }
+
+  function storyMailto(payload) {
+    const lines = [
+      "Story:",
+      payload.story || "",
+      "",
+      "First name: " + (payload.firstName || "(not given)"),
+      "Location: " + (payload.location || "(not given)"),
+      "Publish anonymously: " + (payload.anonymous ? "yes" : "no"),
+      "Email: " + (payload.email || "(not given)"),
+      "Permission to publish: yes"
+    ];
+    return "mailto:info@auditiontracker.co.uk?subject="
+      + encodeURIComponent("Between Auditions story submission")
+      + "&body=" + encodeURIComponent(lines.join("\n"));
+  }
+
+  async function submitStory(payload, options) {
+    const opts = options || {};
+    const apiRes = await fetch("/api/wall/stories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload)
+    }).catch(function () { return null; });
+
+    if (apiRes && apiRes.status !== 404 && apiRes.status !== 405) {
+      const data = await apiRes.json().catch(function () { return null; });
+      if (apiRes.ok && data) {
+        return Object.assign({ ok: true, delivered: true, mode: "api" }, data);
+      }
+      if (data && data.error) {
+        const err = new Error(data.error);
+        err.userMessage = data.error;
+        throw err;
+      }
+    }
+
+    let endpoint = opts.submitEndpoint || "";
+    if (!endpoint) {
+      const loaded = await loadStories().catch(function () { return null; });
+      endpoint = (loaded && loaded.submitEndpoint) || "https://formsubmit.co/ajax/info@auditiontracker.co.uk";
+    }
+
+    // Use FormData without Content-Type: application/json so the browser sends a
+    // CORS-simple POST with no OPTIONS preflight that proxies/CDNs can reject.
+    const formData = new FormData();
+    formData.append("_subject", opts.subject || "Between Auditions story pending review");
+    formData.append("_template", "box");
+    formData.append("_captcha", "false");
+    formData.append("story", payload.story || "");
+    formData.append("firstName", payload.firstName || "(not given)");
+    formData.append("location", payload.location || "(not given)");
+    formData.append("anonymous", payload.anonymous ? "yes" : "no");
+    formData.append("email", payload.email || "(not given)");
+    formData.append("consent", "yes");
+    formData.append("termsVersion", payload.termsVersion || "2026-12-23");
+    formData.append("status", "pending");
+
+    let delivered = false;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? root.setTimeout(function () { controller.abort(); }, 8000) : 0;
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: formData,
+        signal: controller ? controller.signal : undefined
+      });
+      delivered = !!(res && res.ok);
+    } catch (err) {
+      delivered = false;
+    } finally {
+      if (timer) root.clearTimeout(timer);
+    }
+
+    return {
+      ok: true,
+      delivered: delivered,
+      mode: delivered ? "email" : "local",
+      status: "pending",
+      id: "pending-" + Date.now(),
+      mailtoUrl: storyMailto(payload)
+    };
   }
 
   function findStory(stories, slug) {
@@ -182,6 +268,8 @@
     rememberPending: rememberPending,
     pendingStory: pendingStory,
     loadStories: loadStories,
+    submitStory: submitStory,
+    storyMailto: storyMailto,
     findStory: findStory,
     slugFromPath: slugFromPath
   };
