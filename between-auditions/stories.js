@@ -156,43 +156,65 @@
     return "";
   }
 
-  async function submitStory(payload) {
-    const response = await fetch("/api/wall/stories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload)
-    }).catch(function () { return null; });
-    if (response && response.status !== 404 && response.status !== 405) {
-      const data = await response.json().catch(function () { return null; });
-      if (!response.ok) throw new Error((data && data.error) || "Your story could not be sent. Your words are still here.");
-      return data;
+  const formConfig = {
+    termsVersion: "2026-12-23",
+    submitEndpoint: "https://formsubmit.co/ajax/info@auditiontracker.co.uk"
+  };
+
+  function setSuccessWithFallback(node, message, mailtoUrl) {
+    if (!node) return;
+    node.hidden = false;
+    node.className = "ba-success";
+    node.textContent = message;
+    if (mailtoUrl) {
+      node.appendChild(document.createTextNode(" "));
+      const link = document.createElement("a");
+      link.href = mailtoUrl;
+      link.textContent = "Email story for review";
+      link.style.color = "inherit";
+      link.style.textDecoration = "underline";
+      node.appendChild(link);
     }
-    const config = await storiesApi.loadStories();
-    if (!config.submitEndpoint) throw new Error("Your story could not be sent. Your words are still here.");
-    const fallback = await fetch(config.submitEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        _subject: "Between Auditions story pending review",
-        story: payload.story,
-        firstName: payload.firstName || "(not given)",
-        location: payload.location || "(not given)",
-        anonymous: payload.anonymous ? "yes" : "no",
-        email: payload.email || "(not given)",
-        consent: "yes",
-        status: "pending"
-      })
-    });
-    if (!fallback.ok) throw new Error("Your story could not be sent. Your words are still here.");
-    return { ok: true, status: "pending", id: "pending-" + Date.now() };
   }
 
-  function bindForm(form, config) {
-    if (!form) return;
+  function refreshMyArtworkBar(stories) {
+    const myBar = document.querySelector("[data-my-artwork-bar]");
+    const panel = document.querySelector("[data-artwork-panel]");
+    const mine = storiesApi.authoredStories();
+    if (!myBar || !mine.length) return;
+    myBar.hidden = false;
+    const openBtn = myBar.querySelector("[data-open-my-artwork]");
+    if (openBtn && !openBtn._bound) {
+      openBtn._bound = true;
+      openBtn.addEventListener("click", function () {
+        const latest = storiesApi.latestAuthored();
+        if (!latest) return;
+        const list = (myBar._stories || stories || []);
+        const liveMatch = storiesApi.findStory(list, latest.slug || latest.id);
+        renderArtworkPanel(panel, liveMatch || latest, !!liveMatch);
+        if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+    }
+    if (stories) myBar._stories = stories;
+  }
+
+  function bindForm(form) {
+    if (!form || form._bound) return;
+    form._bound = true;
     const error = form.querySelector("[data-form-error]");
     const success = document.querySelector("[data-form-success]");
+    const submitBtn = form.querySelector("button[type='submit']");
+    const defaultLabel = submitBtn ? submitBtn.textContent : "Send my story";
+    let submitting = false;
+
+    function showError(msg) {
+      setStatus(error, msg, "error");
+      if (msg && error) error.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      if (submitting) return;
       const data = new FormData(form);
       const payload = {
         story: String(data.get("story") || "").trim(),
@@ -201,16 +223,26 @@
         anonymous: data.get("anonymous") === "on",
         email: String(data.get("email") || "").trim(),
         consent: data.get("consent") === "on",
-        termsVersion: config.termsVersion,
+        termsVersion: formConfig.termsVersion,
         website: String(data.get("website") || "")
       };
-      if (payload.website) return setStatus(error, "Please try again.", "error");
-      if (payload.story.length < 12) return setStatus(error, "Write a little more of your story before sharing.", "error");
+      if (payload.website) return showError("Please try again.");
+      if (payload.story.length < 12) return showError("Write a little more of your story before sharing.");
       const language = languageProblem(payload.story) || languageProblem(payload.firstName) || languageProblem(payload.location);
-      if (language) return setStatus(error, language, "error");
-      if (!payload.consent) return setStatus(error, "Please confirm permission to publish your story.", "error");
-      setStatus(error, "");
-      submitStory(payload).then(function (result) {
+      if (language) return showError(language);
+      if (!payload.consent) return showError("Please confirm permission to publish your story.");
+
+      showError("");
+      submitting = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending…";
+      }
+
+      storiesApi.submitStory(payload, {
+        submitEndpoint: formConfig.submitEndpoint,
+        subject: "Between Auditions story pending review"
+      }).then(function (result) {
         const pending = {
           id: (result && result.id) || ("pending-" + Date.now()),
           slug: (result && result.slug) || "",
@@ -224,15 +256,35 @@
         storiesApi.rememberAuthored(pending);
         storiesApi.track("story_submit");
         form.reset();
-        form.querySelector("[name='anonymous']").checked = true;
-        setStatus(success, "Your story is pending review. You can customise and download your story artwork below.", "success");
+        const anonField = form.querySelector("[name='anonymous']");
+        if (anonField) anonField.checked = true;
+        if (result && result.delivered === false) {
+          setSuccessWithFallback(
+            success,
+            "Your story is saved on this device and your artwork is ready below. Automatic inbox delivery was blocked by your browser or network —",
+            result.mailtoUrl
+          );
+        } else {
+          setStatus(success, "Your story is pending review. You can customise and download your story artwork below.", "success");
+        }
+        refreshMyArtworkBar();
         const panel = document.querySelector("[data-artwork-panel]");
         renderArtworkPanel(panel, pending, pending.status === "approved");
         if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
       }).catch(function (err) {
-        setStatus(error, err.message || "Your story could not be sent. Your words are still here.", "error");
+        showError((err && (err.userMessage || err.message)) || "Your story could not be sent. Your words are still here.");
+      }).finally(function () {
+        submitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = defaultLabel;
+        }
       });
     });
+  }
+
+  if (page === "stories") {
+    bindForm(document.querySelector("[data-story-form]"));
   }
 
   function renderCollection(config) {
@@ -262,24 +314,13 @@
         window.location.href = storiesApi.storyPath(story);
       });
     }
-    bindForm(document.querySelector("[data-story-form]"), config);
+    if (config.termsVersion) formConfig.termsVersion = config.termsVersion;
+    if (config.submitEndpoint) formConfig.submitEndpoint = config.submitEndpoint;
+    bindForm(document.querySelector("[data-story-form]"));
 
     const params = new URLSearchParams(location.search);
     const panel = document.querySelector("[data-artwork-panel]");
-    const mine = storiesApi.authoredStories();
-    const myBar = document.querySelector("[data-my-artwork-bar]");
-    if (myBar && mine.length) {
-      myBar.hidden = false;
-      const openBtn = myBar.querySelector("[data-open-my-artwork]");
-      if (openBtn) {
-        openBtn.addEventListener("click", function () {
-          const target = mine[0];
-          const liveMatch = storiesApi.findStory(config.stories, target.slug || target.id);
-          renderArtworkPanel(panel, liveMatch || target, !!liveMatch);
-          if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
-        });
-      }
-    }
+    refreshMyArtworkBar(config.stories);
 
     if (params.get("preview") === "1") {
       const chosen = storiesApi.findAuthored(params.get("id")) || storiesApi.latestAuthored();
