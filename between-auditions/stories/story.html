@@ -12,7 +12,7 @@
     <meta property="og:image" content="https://auditiontracker.co.uk/assets/og-share.jpg">
     <link rel="icon" type="image/png" href="/assets/at-logo-stars-bg.png">
     <link rel="stylesheet" href="/assets/cinematic.css?v=20261224i">
-    <link rel="stylesheet" href="/between-auditions/between-auditions.css?v=20261226b">
+    <link rel="stylesheet" href="/between-auditions/between-auditions.css?v=20261226f">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-W10GEZ22Q7"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -54,9 +54,42 @@
             </header>
             <div class="ba-wrap">
                 <p class="ba-story-body" data-story-text></p>
+                <p class="ba-success" data-edit-success hidden></p>
+                <div class="ba-own-actions" data-own-story-actions hidden>
+                    <button class="btn btn-primary" type="button" data-edit-own-story>Edit story</button>
+                    <button class="btn btn-danger-ghost" type="button" data-delete-own-story>Delete story</button>
+                </div>
+                <div class="ba-delete-confirm" data-delete-confirm hidden>
+                    <p>Delete your story? This removes it from the wall and cannot be undone.</p>
+                    <div class="ba-actions">
+                        <button class="btn btn-danger" type="button" data-delete-yes>Yes, delete my story</button>
+                        <button class="btn btn-ghost" type="button" data-delete-cancel>Cancel</button>
+                    </div>
+                    <p class="ba-error" data-delete-error hidden></p>
+                </div>
+                <section class="ba-panel" data-story-edit-panel hidden>
+                    <h2>Edit your story</h2>
+                    <form class="ba-form" data-story-edit-form>
+                        <label>Your story
+                            <textarea name="story" rows="6" maxlength="1800" required></textarea>
+                        </label>
+                        <label>First name <span>optional</span>
+                            <input type="text" name="firstName" maxlength="40" autocomplete="given-name">
+                        </label>
+                        <label>City or country <span>optional</span>
+                            <input type="text" name="location" maxlength="60" autocomplete="country-name">
+                        </label>
+                        <label><input type="checkbox" name="anonymous"> Publish anonymously</label>
+                        <p data-edit-error hidden></p>
+                        <div class="ba-actions">
+                            <button class="btn btn-primary" type="submit">Save changes</button>
+                            <button class="btn btn-ghost" type="button" data-edit-cancel>Cancel</button>
+                        </div>
+                    </form>
+                </section>
                 <div class="ba-actions">
                     <a class="btn btn-ghost" href="/between-auditions/stories/#share">Share another story</a>
-                    <a class="btn btn-ghost" href="/stories/remove.html">Request removal</a>
+                    <a class="btn btn-ghost" data-request-removal href="/stories/remove.html">Request removal</a>
                 </div>
                 <section class="ba-panel ba-own-cta" data-own-story-cta hidden>
                     <p class="ba-kicker">Your turn</p>
@@ -120,9 +153,10 @@
         </article>
     </main>
 
-    <script src="/assets/between-auditions-stories.js?v=20261226e"></script>
+    <script src="/assets/story-language.js?v=20261226f"></script>
+    <script src="/assets/between-auditions-stories.js?v=20261226f"></script>
     <script src="/assets/story-artwork.js?v=20261226c"></script>
-    <script src="/between-auditions/stories.js?v=20261226e"></script>
+    <script src="/between-auditions/stories.js?v=20261226f"></script>
     <script src="/between-auditions/site.js?v=20261224i"></script>
 </body>
 </html>

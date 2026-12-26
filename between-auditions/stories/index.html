@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://auditiontracker.co.uk/assets/cinematic/actor-rehearsing.webp">
     <link rel="icon" type="image/png" href="../../assets/at-logo-stars-bg.png">
     <link rel="stylesheet" href="../../assets/cinematic.css?v=20261224i">
-    <link rel="stylesheet" href="../between-auditions.css?v=20261226b">
+    <link rel="stylesheet" href="../between-auditions.css?v=20261226f">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-W10GEZ22Q7"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -53,10 +53,43 @@
                 <button class="btn btn-primary" type="button" data-surprise>Surprise me</button>
                 <a class="btn btn-ghost" href="#share">Share your story</a>
             </div>
+            <p class="ba-success" data-deleted-banner hidden>Your story has been deleted.</p>
             <div class="ba-my-bar" data-my-artwork-bar hidden>
-                <p>You wrote a story on this device. Open the artwork studio whenever you want to export or share it.</p>
-                <button class="btn btn-primary" type="button" data-open-my-artwork>Open my story artwork</button>
+                <p>You wrote a story on this device. Open the artwork studio, edit your words, or delete it anytime.</p>
+                <div class="ba-actions">
+                    <button class="btn btn-primary" type="button" data-open-my-artwork>Open my story artwork</button>
+                    <button class="btn btn-ghost" type="button" data-edit-my-story>Edit story</button>
+                    <button class="btn btn-danger-ghost" type="button" data-delete-my-story>Delete story</button>
+                </div>
             </div>
+            <div class="ba-delete-confirm" data-delete-confirm hidden>
+                <p>Delete your story? This removes it from the wall and cannot be undone.</p>
+                <div class="ba-actions">
+                    <button class="btn btn-danger" type="button" data-delete-yes>Yes, delete my story</button>
+                    <button class="btn btn-ghost" type="button" data-delete-cancel>Cancel</button>
+                </div>
+                <p class="ba-error" data-delete-error hidden></p>
+            </div>
+            <section class="ba-panel" data-story-edit-panel hidden>
+                <h2>Edit your story</h2>
+                <form class="ba-form" data-story-edit-form>
+                    <label>Your story
+                        <textarea name="story" rows="6" maxlength="1800" required></textarea>
+                    </label>
+                    <label>First name <span>optional</span>
+                        <input type="text" name="firstName" maxlength="40" autocomplete="given-name">
+                    </label>
+                    <label>City or country <span>optional</span>
+                        <input type="text" name="location" maxlength="60" autocomplete="country-name">
+                    </label>
+                    <label><input type="checkbox" name="anonymous"> Publish anonymously</label>
+                    <p data-edit-error hidden></p>
+                    <div class="ba-actions">
+                        <button class="btn btn-primary" type="submit">Save changes</button>
+                        <button class="btn btn-ghost" type="button" data-edit-cancel>Cancel</button>
+                    </div>
+                </form>
+            </section>
             <p class="ba-error" data-load-error hidden>Stories could not be loaded just now.</p>
 
             <section class="ba-week" data-week hidden style="margin-top:3rem">
@@ -145,9 +178,9 @@
     </main>
 
     <script src="../../assets/story-language.js?v=20261226e"></script>
-    <script src="../../assets/between-auditions-stories.js?v=20261226e"></script>
+    <script src="../../assets/between-auditions-stories.js?v=20261226f"></script>
     <script src="../../assets/story-artwork.js?v=20261226c"></script>
-    <script src="../stories.js?v=20261226e"></script>
+    <script src="../stories.js?v=20261226f"></script>
     <script src="../site.js?v=20261224i"></script>
 </body>
 </html>

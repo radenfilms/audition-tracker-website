@@ -89,17 +89,19 @@
   function rememberAuthored(story) {
     if (!story || !story.text) return;
     const id = story.id || ("story-" + Date.now());
+    const existing = findAuthored(story.slug || id);
     const record = {
       id: id,
       slug: story.slug || id,
+      editToken: story.editToken || (existing && existing.editToken) || "",
       text: story.text,
       displayName: story.displayName || "",
       location: story.location || "",
       anonymous: !!story.anonymous,
-      accent: story.accent || "gold",
+      accent: story.accent || (existing && existing.accent) || "gold",
       status: story.status || "approved",
-      submittedAt: story.submittedAt || new Date().toISOString(),
-      publishedAt: story.publishedAt || story.submittedAt || new Date().toISOString(),
+      submittedAt: story.submittedAt || (existing && existing.submittedAt) || new Date().toISOString(),
+      publishedAt: story.publishedAt || story.submittedAt || (existing && existing.publishedAt) || new Date().toISOString(),
       illustrative: false,
       personal: true,
       localOnly: !!story.localOnly
@@ -114,6 +116,145 @@
       localStorage.setItem(AUTHORED_KEY, JSON.stringify(list.slice(0, 30)));
     } catch (err) {}
     rememberPending(record);
+  }
+
+  function sameStory(a, b) {
+    if (!a || !b) return false;
+    if (a.id && b.id && a.id === b.id) return true;
+    if (a.slug && b.slug && a.slug === b.slug) return true;
+    return false;
+  }
+
+  function editTokenFor(story) {
+    if (!story) return "";
+    if (story.editToken) return story.editToken;
+    const match = authoredStories().find(function (item) { return sameStory(item, story); });
+    return (match && match.editToken) || "";
+  }
+
+  function removeLocalRecord(story) {
+    try {
+      const nextPub = localPublished().filter(function (item) { return !sameStory(item, story); });
+      localStorage.setItem("at-living-published", JSON.stringify(nextPub));
+    } catch (err) {}
+    try {
+      const nextAuth = authoredStories().filter(function (item) { return !sameStory(item, story); });
+      localStorage.setItem(AUTHORED_KEY, JSON.stringify(nextAuth));
+    } catch (err) {}
+    try {
+      const pending = pendingStory();
+      if (pending && sameStory(pending, story)) sessionStorage.removeItem(PENDING_KEY);
+    } catch (err) {}
+  }
+
+  async function updateStory(story, updates) {
+    if (!story || !isOwnStory(story)) {
+      const err = new Error("Only the actor who wrote this story can edit it.");
+      err.userMessage = err.message;
+      throw err;
+    }
+    const text = String((updates && (updates.text !== undefined ? updates.text : updates.story)) || "").trim();
+    const firstName = String((updates && (updates.firstName !== undefined ? updates.firstName : updates.displayName)) || "").trim().slice(0, 40);
+    const location = String((updates && updates.location) || "").trim().slice(0, 60);
+    const anonymous = !!(updates && updates.anonymous) || !firstName;
+
+    if (text.length < 12) {
+      const err = new Error("Write a little more of your story before saving.");
+      err.userMessage = err.message;
+      throw err;
+    }
+    if (text.length > 1800) {
+      const err = new Error("Please shorten your story before saving.");
+      err.userMessage = err.message;
+      throw err;
+    }
+    if (root.ATStoryLanguage && (
+      root.ATStoryLanguage.containsBlockedLanguage(text) ||
+      root.ATStoryLanguage.containsBlockedLanguage(firstName) ||
+      root.ATStoryLanguage.containsBlockedLanguage(location)
+    )) {
+      const err = new Error("Please rewrite your story without cursing or offensive language.");
+      err.userMessage = err.message;
+      throw err;
+    }
+
+    const token = editTokenFor(story);
+    let serverStory = null;
+    if (!story.localOnly && token) {
+      const res = await fetch("/api/wall/stories/" + encodeURIComponent(story.id || story.slug), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Story-Edit-Token": token
+        },
+        body: JSON.stringify({
+          editToken: token,
+          story: text,
+          firstName: firstName,
+          location: location,
+          anonymous: anonymous
+        })
+      }).catch(function () { return null; });
+      if (res && res.status !== 404 && res.status !== 405) {
+        const data = await res.json().catch(function () { return null; });
+        if (!res.ok) {
+          const err = new Error((data && data.error) || "Your story could not be updated.");
+          err.userMessage = err.message;
+          throw err;
+        }
+        serverStory = data && data.story ? data.story : null;
+      }
+    }
+
+    const updated = Object.assign({}, story, serverStory || {}, {
+      id: story.id,
+      slug: story.slug || story.id,
+      editToken: token,
+      text: (serverStory && serverStory.text) || text,
+      excerpt: "",
+      displayName: anonymous ? "" : firstName,
+      location: anonymous ? "" : location,
+      anonymous: anonymous,
+      personal: true,
+      illustrative: false,
+      status: story.status || "approved",
+      updatedAt: new Date().toISOString()
+    });
+
+    rememberPublished(updated);
+    rememberAuthored(updated);
+    track("story_edit");
+    return updated;
+  }
+
+  async function deleteStory(story) {
+    if (!story || !isOwnStory(story)) {
+      const err = new Error("Only the actor who wrote this story can delete it.");
+      err.userMessage = err.message;
+      throw err;
+    }
+    const token = editTokenFor(story);
+    if (!story.localOnly && token) {
+      const res = await fetch("/api/wall/stories/" + encodeURIComponent(story.id || story.slug), {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Story-Edit-Token": token
+        },
+        body: JSON.stringify({ editToken: token })
+      }).catch(function () { return null; });
+      if (res && res.status !== 404 && res.status !== 405 && !res.ok) {
+        const data = await res.json().catch(function () { return null; });
+        const err = new Error((data && data.error) || "Your story could not be deleted.");
+        err.userMessage = err.message;
+        throw err;
+      }
+    }
+    removeLocalRecord(story);
+    track("story_delete");
+    return { ok: true, id: story.id, slug: story.slug };
   }
 
   function latestAuthored() {
@@ -306,6 +447,8 @@
     pendingStory: pendingStory,
     loadStories: loadStories,
     submitStory: submitStory,
+    updateStory: updateStory,
+    deleteStory: deleteStory,
     storyMailto: storyMailto,
     findStory: findStory,
     slugFromPath: slugFromPath

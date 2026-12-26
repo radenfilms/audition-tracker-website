@@ -100,6 +100,8 @@
 
 .btn-primary { background: var(--turquoise); color: #042018; }
 .btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn-danger { background: var(--folly); color: #ffffff; border-color: var(--folly); }
+.btn-danger-ghost { background: transparent; color: #ff8aa6; border-color: rgba(255, 50, 99, 0.42); }
 
 .ba-story-list { display: grid; gap: 0; margin-top: 2rem; }
 .ba-story-list a {
@@ -169,6 +171,10 @@
 [data-week][hidden],
 [data-artwork-panel][hidden],
 [data-own-story-cta][hidden],
+[data-own-story-actions][hidden],
+[data-story-edit-panel][hidden],
+[data-delete-confirm][hidden],
+[data-deleted-banner][hidden],
 [data-my-artwork-bar][hidden],
 [data-artwork-anon-wrap][hidden],
 [data-story-article][hidden],
@@ -251,6 +257,28 @@
 .ba-my-bar p {
   margin: 0;
   color: var(--text);
+}
+.ba-my-bar .ba-actions {
+  margin-top: 0;
+}
+.ba-delete-confirm {
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  background: rgba(255, 50, 99, 0.08);
+  border: 1px solid rgba(255, 50, 99, 0.36);
+}
+.ba-delete-confirm p {
+  margin: 0;
+  color: var(--text);
+}
+.ba-delete-confirm .ba-actions {
+  margin-top: 0.9rem;
+}
+.ba-own-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.4rem;
 }
 
 .ba-note, .ba-status { color: var(--text-dim); }
