@@ -111,7 +111,8 @@ function publicStory(story) {
     illustrative: !!story.illustrative,
     featured: !!story.featured,
     accent: story.accent || "gold",
-    status: "approved"
+    status: "approved",
+    publishedAt: story.publishedAt || story.submittedAt || ""
   };
 }
 
@@ -260,7 +261,16 @@ async function handleApi(req, res) {
 
   if (req.method === "GET" && url.pathname === "/api/wall/stories") {
     const store = readStore();
-    const stories = store.stories.filter(function (story) { return story.status === "approved"; }).map(publicStory);
+    const stories = store.stories
+      .filter(function (story) { return story.status === "approved"; })
+      .map(function (story, index) { return { story: story, index: index }; })
+      .sort(function (a, b) {
+        const at = Date.parse(a.story.publishedAt || a.story.submittedAt || "") || 0;
+        const bt = Date.parse(b.story.publishedAt || b.story.submittedAt || "") || 0;
+        if (at !== bt) return bt - at;
+        return a.index - b.index;
+      })
+      .map(function (entry) { return publicStory(entry.story); });
     return send(res, 200, { stories: stories, storyOfTheWeek: store.storyOfTheWeek || "" });
   }
 

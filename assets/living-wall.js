@@ -5,6 +5,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mobileMq = window.matchMedia("(max-width: 900px)");
   const stage = root.querySelector("[data-wall-stage]");
+  const coreEl = root.querySelector("[data-wall-core]");
   const input = root.querySelector("[data-wall-input]");
   const draft = root.querySelector("[data-wall-draft]");
   const draftText = root.querySelector("[data-wall-draft-text]");
@@ -13,9 +14,9 @@
   const thanks = root.querySelector("[data-wall-thanks]");
   const errorBoxes = Array.prototype.slice.call(root.querySelectorAll("[data-wall-error]"));
   const motionBtn = root.querySelector("[data-wall-motion]");
+  const scrollCue = root.querySelector(".scroll-cue");
   const reader = document.getElementById("wall-reader");
   const DRAFT_KEY = "at-living-draft";
-  const SEEN_KEY = "at-living-seen";
   const PUBLISHED_KEY = "at-living-published";
   const LANGUAGE_MESSAGE = "Please rewrite your story without cursing or offensive language.";
 
@@ -34,19 +35,43 @@
     scrollProgress: 0,
     lastFrame: 0,
     rotateAt: 0,
-    apiLive: false
+    archiveCursor: 0,
+    apiLive: false,
+    lastLayoutW: 0,
+    lastLayoutH: 0
   };
 
   function track(name) {
     if (typeof window.gtag === "function") window.gtag("event", name);
   }
 
+  function hashString(str) {
+    let h = 2166136261;
+    const text = String(str || "");
+    for (let i = 0; i < text.length; i += 1) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) / 4294967295;
+  }
+
   function publicStory(story) {
-    return story && story.status === "approved" && story.text;
+    return !!(story && story.status === "approved" && story.text);
+  }
+
+  function wallStory(story) {
+    return !!(story && story.text && (story.status === "approved" || story.personal));
+  }
+
+  function storyTimestamp(story) {
+    const raw = story && (story.publishedAt || story.submittedAt || story.createdAt || story.updatedAt);
+    if (!raw) return 0;
+    const parsed = Date.parse(raw);
+    return isNaN(parsed) ? 0 : parsed;
   }
 
   function creditFor(story) {
-    if (story.personal) return "Your story";
+    if (story.personal) return story.status === "pending" ? "Your story · pending review" : "Your story";
     if (story.illustrative) return "Illustrative story";
     if (story.anonymous || !story.displayName) return "Anonymous actor";
     return story.location ? story.displayName + " · " + story.location : story.displayName;
@@ -71,296 +96,467 @@
     localStorage.setItem(PUBLISHED_KEY, JSON.stringify(stories.slice(0, 40)));
   }
 
-  function mergeStories(base) {
+  function sessionPending() {
+    if (!window.ATStories || typeof window.ATStories.pendingStory !== "function") return [];
+    const pending = window.ATStories.pendingStory();
+    if (!pending || !pending.text) return [];
+    return [Object.assign({}, pending, { personal: true })];
+  }
+
+  function mergeStories(base, extra) {
     const seen = {};
     const merged = [];
-    (base || []).concat(localPublished()).forEach(function (story) {
-      if (!publicStory(story) || seen[story.id]) return;
+    const sources = (extra || []).concat(localPublished(), base || []);
+    sources.forEach(function (story) {
+      if (!wallStory(story) || seen[story.id]) return;
       seen[story.id] = true;
       merged.push(story);
     });
     return merged;
   }
 
-  function seenIds() {
-    try { return JSON.parse(sessionStorage.getItem(SEEN_KEY) || "[]"); }
-    catch (err) { return []; }
-  }
-
-  function remember(id) {
-    const seen = seenIds();
-    if (seen.indexOf(id) === -1) seen.push(id);
-    sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-80)));
+  function orderedStories() {
+    return state.config.stories
+      .filter(wallStory)
+      .map(function (story, index) { return { story: story, index: index }; })
+      .sort(function (a, b) {
+        const ap = a.story.personal ? 1 : 0;
+        const bp = b.story.personal ? 1 : 0;
+        if (ap !== bp) return bp - ap;
+        const ai = a.story.illustrative ? 1 : 0;
+        const bi = b.story.illustrative ? 1 : 0;
+        if (ai !== bi) return ai - bi;
+        const at = storyTimestamp(a.story);
+        const bt = storyTimestamp(b.story);
+        if (at !== bt) return bt - at;
+        return a.index - b.index;
+      })
+      .map(function (entry) { return entry.story; });
   }
 
   function cardLimit() {
-    if (!mobileMq.matches) return 8;
-    return window.innerHeight < 740 ? 2 : 3;
+    const width = root.clientWidth || window.innerWidth || 1280;
+    const height = root.clientHeight || window.innerHeight || 800;
+    if (mobileMq.matches) {
+      return Math.min(20, Math.max(12, Math.floor((width * height) / 18500)));
+    }
+    return Math.min(40, Math.max(20, Math.floor((width * height) / 32000)));
   }
 
   function rotateDelay() {
-    return mobileMq.matches ? 8000 : 16000;
+    return mobileMq.matches ? 10000 : 14000;
   }
 
-  function coreBox() {
-    const box = root.querySelector("[data-wall-core]").getBoundingClientRect();
+  function relativeBox(el, pad) {
+    if (!el) return null;
+    const style = window.getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return null;
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
     const rootBox = root.getBoundingClientRect();
+    const p = pad || 0;
     return {
-      left: box.left - rootBox.left - 16,
-      right: box.right - rootBox.left + 16,
-      top: box.top - rootBox.top - 10,
-      bottom: Math.min(box.bottom - rootBox.top + 8, rootBox.height - 8)
+      left: box.left - rootBox.left - p,
+      right: box.right - rootBox.left + p,
+      top: box.top - rootBox.top - p,
+      bottom: box.bottom - rootBox.top + p
     };
   }
 
-  function overlapsCore(x, y, w, h, core) {
-    return x < core.right && x + w > core.left && y < core.bottom && y + h > core.top;
+  function coreBox() {
+    const padX = mobileMq.matches ? 6 : 12;
+    const padY = mobileMq.matches ? 6 : 10;
+    const box = coreEl.getBoundingClientRect();
+    const rootBox = root.getBoundingClientRect();
+    return {
+      left: box.left - rootBox.left - padX,
+      right: box.right - rootBox.left + padX,
+      top: box.top - rootBox.top - padY,
+      bottom: box.bottom - rootBox.top + padY
+    };
   }
 
-  function keepOutOfCore(x, y, w, h, width, height) {
-    const core = coreBox();
-    if (!overlapsCore(x, y, w, h, core)) return { x: x, y: y };
-    const spots = [
-      { x: core.left - w - 12, y: y },
-      { x: core.right + 12, y: y },
-      { x: x, y: core.top - h - 12 },
-      { x: x, y: core.bottom + 12 }
+  function overlapArea(ax, ay, aw, ah, bx, by, bw, bh) {
+    const ox = Math.max(0, Math.min(ax + aw, bx + bw) - Math.max(ax, bx));
+    if (ox <= 0) return 0;
+    const oy = Math.max(0, Math.min(ay + ah, by + bh) - Math.max(ay, by));
+    return ox * oy;
+  }
+
+  function overlapsRect(x, y, w, h, rect) {
+    if (!rect) return false;
+    return x < rect.right && x + w > rect.left && y < rect.bottom && y + h > rect.top;
+  }
+
+  function rankMetrics(rank, total, viewportW) {
+    const mobile = mobileMq.matches;
+    const t = total <= 1 ? 0 : rank / Math.max(total - 1, 1);
+    const prominence = Math.pow(1 - t, 1.35);
+
+    if (mobile) {
+      const compact = (root.clientHeight || window.innerHeight || 800) < 700;
+      const fontSize = (compact ? 0.45 : 0.48) + (compact ? 0.39 : 0.46) * prominence;
+      const creditSize = 0.4 + 0.14 * prominence;
+      const widthPx = Math.round(Math.min(viewportW * (0.24 + 0.25 * prominence), (compact ? 84 : 92) + (compact ? 82 : 98) * prominence));
+      const opacity = 0.5 + 0.5 * Math.pow(prominence, 0.75);
+      const blur = prominence < 0.2 ? "blur(" + (((0.2 - prominence) / 0.2) * 0.3).toFixed(2) + "px)" : "none";
+      const lines = rank === 0 && !compact ? 3 : 2;
+      const zIndex = Math.round(10 + 90 * prominence);
+      const depth = 0.28 + 0.72 * prominence;
+      return { prominence: prominence, fontSize: fontSize, creditSize: creditSize, widthPx: widthPx, opacity: opacity, blur: blur, lines: lines, zIndex: zIndex, depth: depth };
+    }
+
+    const fontSize = 0.66 + 0.82 * prominence;
+    const creditSize = 0.56 + 0.22 * prominence;
+    const widthPx = Math.round(Math.min(viewportW * 0.34, 148 + 198 * prominence));
+    const opacity = 0.5 + 0.5 * Math.pow(prominence, 0.75);
+    const blur = prominence < 0.25 ? "blur(" + (((0.25 - prominence) / 0.25) * 0.45).toFixed(2) + "px)" : "none";
+    const lines = prominence > 0.35 ? 3 : 2;
+    const zIndex = Math.round(10 + 90 * prominence);
+    const depth = 0.32 + 0.68 * prominence;
+    return { prominence: prominence, fontSize: fontSize, creditSize: creditSize, widthPx: widthPx, opacity: opacity, blur: blur, lines: lines, zIndex: zIndex, depth: depth };
+  }
+
+  function applyRankStyle(card, rank, total, viewportW) {
+    const m = rankMetrics(rank, total, viewportW);
+    card.rank = rank;
+    card.prominence = m.prominence;
+    card.depth = m.depth;
+    card.baseOpacity = m.opacity;
+    card.el.style.setProperty("--card-w", m.widthPx + "px");
+    card.el.style.setProperty("--card-size", m.fontSize.toFixed(3) + "rem");
+    card.el.style.setProperty("--card-credit", m.creditSize.toFixed(3) + "rem");
+    card.el.style.setProperty("--card-lines", String(m.lines));
+    card.el.style.setProperty("--card-blur", m.blur);
+    card.el.style.setProperty("--card-z", String(m.zIndex));
+    card.el.classList.toggle("is-newest", rank === 0);
+    card.el.classList.toggle("is-personal", !!card.story.personal);
+  }
+
+  function primeTargets(width, height, mobile) {
+    if (mobile) {
+      return [
+        { x: width * 0.32, y: height * 0.16 },
+        { x: width * 0.68, y: height * 0.76 },
+        { x: width * 0.76, y: height * 0.26 },
+        { x: width * 0.24, y: height * 0.69 },
+        { x: width * 0.22, y: height * 0.28 },
+        { x: width * 0.74, y: height * 0.87 }
+      ];
+    }
+    return [
+      { x: width * 0.20, y: height * 0.28 },
+      { x: width * 0.80, y: height * 0.63 },
+      { x: width * 0.80, y: height * 0.24 },
+      { x: width * 0.20, y: height * 0.69 },
+      { x: width * 0.50, y: height * 0.15 },
+      { x: width * 0.50, y: height * 0.85 }
     ];
-    let best = null;
-    spots.forEach(function (spot) {
-      const nx = Math.max(14, Math.min(width - w - 14, spot.x));
-      const ny = Math.max(72, Math.min(height - h - 52, spot.y));
-      if (overlapsCore(nx, ny, w, h, core)) return;
-      const dist = Math.hypot(nx - x, ny - y);
-      if (!best || dist < best.dist) best = { x: nx, y: ny, dist: dist };
-    });
-    return best || { x: Math.max(14, core.left - w - 12), y: Math.max(72, core.top - h - 12) };
   }
 
-  function separateFromCore(card, w, h, width, height) {
-    const core = coreBox();
-    let guard = 0;
-    while (overlapsCore(card.anchorX, card.anchorY, w, h, core) && guard < 24) {
-      const cx = card.anchorX + w / 2;
-      const cy = card.anchorY + h / 2;
-      const dx = cx - width / 2;
-      const dy = cy - height / 2;
-      const length = Math.hypot(dx, dy) || 1;
-      card.anchorX += (dx / length) * 10;
-      card.anchorY += (dy / length) * 10;
-      guard += 1;
-    }
-    card.anchorX = Math.max(12, Math.min(width - w - 16, card.anchorX));
-    card.anchorY = Math.max(78, Math.min(height - h - 22, card.anchorY));
-  }
-
-  function weight(story, genuineCount) {
-    let value = story.featured ? 3 : 1;
-    if (genuineCount > 0 && story.illustrative) value *= 0.35;
-    if (seenIds().indexOf(story.id) !== -1) value *= 0.25;
-    const length = (story.text || "").length;
-    value *= length < 90 || length > 220 ? 0.85 : 1.15;
-    return value;
-  }
-
-  function pickStories(exclude) {
-    const approved = state.config.stories.filter(publicStory);
-    const genuineCount = approved.filter(function (story) { return !story.illustrative; }).length;
-    const available = approved.filter(function (story) { return exclude.indexOf(story.id) === -1; });
-    const chosen = [];
-    const pool = available.slice();
-    while (chosen.length < cardLimit() && pool.length) {
-      const total = pool.reduce(function (sum, story) { return sum + weight(story, genuineCount); }, 0);
-      let ticket = Math.random() * total;
-      let index = 0;
-      for (; index < pool.length; index += 1) {
-        ticket -= weight(pool[index], genuineCount);
-        if (ticket <= 0) break;
-      }
-      const picked = pool.splice(Math.min(index, pool.length - 1), 1)[0];
-      chosen.push(picked);
-      remember(picked.id);
-    }
-    return chosen;
-  }
-
-  function placeCard(card, index) {
+  function layoutCards() {
+    if (!state.cards.length) return;
     const width = root.clientWidth;
-    const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
-    const w = card.el.offsetWidth || 180;
-    const h = card.el.offsetHeight || 90;
-    const total = cardLimit();
-    const angle = -Math.PI / 2 + (index / total) * Math.PI * 2 + 0.22;
-    const ring = 0.33 + (index % 3) * 0.035;
-    const cx = width / 2 + Math.cos(angle) * width * ring;
-    const cy = height / 2 + Math.sin(angle) * height * (ring + 0.02);
-    card.slot = index;
-    if (mobileMq.matches) {
-      card.anchorX = 0;
-      card.anchorY = 0;
-      card.el.style.transform = "none";
-      return;
-    } else {
-      card.anchorX = cx - w / 2;
-      card.anchorY = cy - h / 2;
-      separateFromCore(card, w, h, width, height);
-      card.anchorX = Math.max(18, Math.min(width - w - 18, card.anchorX));
-      card.anchorY = Math.max(84, Math.min(height - h - 28, card.anchorY));
-    }
-    card.x = card.anchorX;
-    card.y = card.anchorY;
-    card.attractX = card.attractX || 0;
-    card.attractY = card.attractY || 0;
-    const cardMid = card.anchorX + w / 2;
-    card.el.classList.toggle("tail-right", cardMid < width / 2);
-    card.el.classList.toggle("tail-left", cardMid >= width / 2);
+    const height = root.clientHeight;
+    if (!width || !height) return;
+
+    const mobile = mobileMq.matches;
+    const total = state.cards.length;
+    state.lastLayoutW = width;
+    state.lastLayoutH = height;
+
+    state.cards.forEach(function (card, rank) {
+      applyRankStyle(card, rank, total, width);
+    });
+
+    const core = coreBox();
+    const coreW = core.right - core.left;
+    const coreH = core.bottom - core.top;
+    const controls = [relativeBox(motionBtn, 10), relativeBox(scrollCue, 10)].filter(Boolean);
+    const navEl = document.querySelector(".site-nav");
+    const navH = navEl ? navEl.getBoundingClientRect().height : 68;
+
+    const padX = mobile ? 10 : 20;
+    const padTop = Math.round(navH + (mobile ? 8 : 14));
+    const padBottom = mobile ? 12 : 16;
+    const gap = mobile ? 6 : 12;
+    const diag = Math.hypot(width, height) || 1;
+    const targets = primeTargets(width, height, mobile);
+    const placed = [];
+
+    state.cards.forEach(function (card, rank) {
+      const w = card.el.offsetWidth || 160;
+      const h = card.el.offsetHeight || 72;
+      const cardArea = Math.max(w * h, 1);
+      const minX = padX;
+      const maxX = Math.max(minX, width - w - padX);
+      const minY = padTop;
+      const maxY = Math.max(minY, height - h - padBottom);
+      const spanX = maxX - minX;
+      const spanY = maxY - minY;
+      const cols = mobile ? 15 : 17;
+      const rows = mobile ? 23 : 13;
+      const jitterSeed = hashString(card.story.id + ":" + rank);
+      const jitterX = (jitterSeed - 0.5) * (mobile ? 8 : 14);
+      const jitterY = (hashString(card.story.id + ":y:" + rank) - 0.5) * (mobile ? 8 : 14);
+      const target = rank < targets.length ? targets[rank] : null;
+
+      const candidates = [];
+      if (target) {
+        candidates.push({
+          x: Math.max(minX, Math.min(maxX, target.x - w / 2)),
+          y: Math.max(minY, Math.min(maxY, target.y - h / 2))
+        });
+      }
+      for (let r = 0; r < rows; r += 1) {
+        const fy = rows === 1 ? 0.5 : r / (rows - 1);
+        for (let c = 0; c < cols; c += 1) {
+          const fx = cols === 1 ? 0.5 : c / (cols - 1);
+          const cx = Math.max(minX, Math.min(maxX, minX + fx * spanX + ((r % 2 ? 0.5 : -0.5) * jitterX)));
+          const cy = Math.max(minY, Math.min(maxY, minY + fy * spanY + ((c % 2 ? 0.5 : -0.5) * jitterY)));
+          candidates.push({ x: cx, y: cy });
+        }
+      }
+
+      let best = candidates[0];
+      let bestScore = -Infinity;
+
+      for (let k = 0; k < candidates.length; k += 1) {
+        const cand = candidates[k];
+        const x = cand.x;
+        const y = cand.y;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        let score = 0;
+
+        const coreOv = overlapArea(x, y, w, h, core.left, core.top, coreW, coreH);
+        if (coreOv > 0) score -= (coreOv / cardArea) * 14000 + 2500;
+
+        for (let u = 0; u < controls.length; u += 1) {
+          const ctrl = controls[u];
+          const ctrlOv = overlapArea(x, y, w, h, ctrl.left, ctrl.top, ctrl.right - ctrl.left, ctrl.bottom - ctrl.top);
+          if (ctrlOv > 0) score -= (ctrlOv / cardArea) * 5000 + 900;
+        }
+
+        let minCenterDist = diag;
+        for (let p = 0; p < placed.length; p += 1) {
+          const other = placed[p];
+          const directOv = overlapArea(x, y, w, h, other.x, other.y, other.w, other.h);
+          if (directOv > 0) {
+            score -= (directOv / cardArea) * (3200 + other.prominence * 2400) + 650;
+          } else {
+            const padOv = overlapArea(x, y, w, h, other.x - gap, other.y - gap, other.w + gap * 2, other.h + gap * 2);
+            if (padOv > 0) score -= (padOv / cardArea) * 180;
+          }
+          const d = Math.hypot(cx - other.cx, cy - other.cy);
+          if (d < minCenterDist) minCenterDist = d;
+        }
+
+        if (placed.length) {
+          score += (minCenterDist / diag) * (target ? 48 : 95);
+        }
+
+        if (target) {
+          const distT = Math.hypot(cx - target.x, cy - target.y);
+          score -= (distT / diag) * 135;
+        } else {
+          // Gentle edge-to-center balance so background stories cover the whole wall naturally
+          const edgeX = Math.abs(cx / width - 0.5);
+          const edgeY = Math.abs(cy / height - 0.5);
+          score += (edgeX + edgeY) * 14;
+          score += (hashString(card.story.id + ":" + k) - 0.5) * 6;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = cand;
+        }
+      }
+
+      card.anchorX = best.x;
+      card.anchorY = best.y;
+      card.x = best.x;
+      card.y = best.y;
+      card.attractX = 0;
+      card.attractY = 0;
+      card.w = w;
+      card.h = h;
+      placed.push({
+        x: best.x,
+        y: best.y,
+        w: w,
+        h: h,
+        cx: best.x + w / 2,
+        cy: best.y + h / 2,
+        prominence: card.prominence
+      });
+    });
   }
 
-  function renderCard(story, index, total) {
+  function createCard(story, rank, total) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "wall-card";
     button.dataset.accent = story.accent || "gold";
     button.dataset.storyId = story.id;
-    const depth = index % 3;
-    if (depth === 0) button.classList.add("is-near");
-    if (depth === 2) button.classList.add("is-far");
     button.innerHTML = "<p></p><span class=\"wall-credit\"></span>";
     button.querySelector("p").textContent = wallText(story);
     button.querySelector(".wall-credit").textContent = creditFor(story);
     button.setAttribute("aria-label", "Read the full story");
     stage.appendChild(button);
 
+    const seed = hashString(story.id) * Math.PI * 2;
+    const tilt = (hashString(story.id + ":rot") - 0.5) * (mobileMq.matches ? 2.4 : 3.6);
     const card = {
       el: button,
       story: story,
-      seed: Math.random() * Math.PI * 2,
+      rank: rank,
+      prominence: 1,
+      baseOpacity: 1,
+      depth: 1,
+      seed: seed,
+      anchorX: 0,
+      anchorY: 0,
       x: 0,
       y: 0,
-      vx: (Math.random() - 0.5) * (mobileMq.matches ? 6 : 10),
-      vy: (Math.random() - 0.5) * (mobileMq.matches ? 5 : 8),
-      rot: (Math.random() - 0.5) * 6,
-      spin: (Math.random() - 0.5) * 0.08,
-      depth: depth === 0 ? 1 : depth === 1 ? 0.72 : 0.48,
+      w: 180,
+      h: 80,
+      attractX: 0,
+      attractY: 0,
+      rot: tilt,
       held: false
     };
-    placeCard(card, index);
+
     button.addEventListener("mouseenter", function () { card.held = true; button.classList.add("is-held"); });
     button.addEventListener("mouseleave", function () { card.held = false; button.classList.remove("is-held"); });
     button.addEventListener("focus", function () { card.held = true; });
     button.addEventListener("blur", function () { card.held = false; });
     button.addEventListener("click", function () { openReader(card.story); });
     state.cards.push(card);
+    return card;
   }
 
-  function rebuildWall() {
+  function rebuildWall(highlightNewest) {
     stage.querySelectorAll(".wall-card").forEach(function (card) { card.remove(); });
     state.cards = [];
-    const stories = pickStories([]);
-    stories.forEach(function (story, index) { renderCard(story, index, stories.length); });
+    const stories = orderedStories().slice(0, cardLimit());
+    stories.forEach(function (story, rank) {
+      const card = createCard(story, rank, stories.length);
+      if (highlightNewest && rank === 0) {
+        card.el.classList.add("is-fresh");
+        window.setTimeout(function () { card.el.classList.remove("is-fresh"); }, 3200);
+      }
+    });
+    layoutCards();
   }
 
   function draw(now) {
     const dt = Math.min(0.05, (now - state.lastFrame) / 1000 || 0.016);
     state.lastFrame = now;
     const moving = !state.paused && state.inView && !state.reading && !document.hidden;
+    const mobile = mobileMq.matches;
     const width = root.clientWidth;
-    const height = mobileMq.matches ? root.clientHeight : Math.min(root.clientHeight, window.innerHeight);
+    const height = root.clientHeight;
     const outward = state.scrollProgress;
     const confirming = root.classList.contains("is-confirming");
+    const core = coreBox();
+
     let targetDriftX = 0;
     let targetDriftY = 0;
-    if (!mobileMq.matches && state.pointerActive && !confirming) {
-      targetDriftX = (state.pointerX / Math.max(width, 1) - 0.5) * 16;
-      targetDriftY = (state.pointerY / Math.max(height, 1) - 0.5) * 12;
+    if (!mobile && state.pointerActive && !confirming) {
+      targetDriftX = (state.pointerX / Math.max(width, 1) - 0.5) * 14;
+      targetDriftY = (state.pointerY / Math.max(height, 1) - 0.5) * 10;
     }
     state.driftX += (targetDriftX - state.driftX) * 0.06;
     state.driftY += (targetDriftY - state.driftY) * 0.06;
 
-    state.cards.forEach(function (card, index) {
-      if (mobileMq.matches) {
-        card.el.style.transform = "none";
-        card.el.style.opacity = confirming ? "0" : "1";
-        return;
-      }
-      const w = card.el.offsetWidth || 180;
-      const h = card.el.offsetHeight || 90;
-      if (card.anchorX == null) placeCard(card, index);
+    const navEl = document.querySelector(".site-nav");
+    const minY = (navEl ? navEl.getBoundingClientRect().height : 68) + (mobile ? 4 : 8);
+    const padX = mobile ? 8 : 14;
+    const padBottom = mobile ? 10 : 14;
+
+    state.cards.forEach(function (card) {
+      const w = card.w || card.el.offsetWidth || 160;
+      const h = card.h || card.el.offsetHeight || 72;
       const drift = moving && !card.held ? 1 : 0;
-      const amp = mobileMq.matches ? 6 : 8;
-      card.x = card.anchorX + Math.sin(now / 2400 + card.seed) * amp * drift * card.depth;
-      card.y = card.anchorY + Math.cos(now / 2800 + card.seed) * amp * 0.8 * drift * card.depth;
-      if (moving && !card.held) card.rot += card.spin * dt * 4;
-      card.x = Math.max(12, Math.min(width - w - 12, card.x));
-      card.y = Math.max(72, Math.min(height - h - 14, card.y));
+      const amp = mobile ? 3.5 : 6.5;
+      const floatX = Math.sin(now / 2600 + card.seed) * amp * drift * card.depth;
+      const floatY = Math.cos(now / 3100 + card.seed) * amp * 0.8 * drift * card.depth;
+
       let targetAttractX = 0;
       let targetAttractY = 0;
-      if (!mobileMq.matches && state.pointerActive && !card.held && !confirming) {
-        const cx = card.x + w / 2;
-        const cy = card.y + h / 2;
+      if (!mobile && state.pointerActive && !card.held && !confirming) {
+        const cx = card.anchorX + floatX + w / 2;
+        const cy = card.anchorY + floatY + h / 2;
         const dx = state.pointerX - cx;
         const dy = state.pointerY - cy;
         const dist = Math.hypot(dx, dy);
-        const reach = 280;
+        const reach = 260;
         if (dist < reach && dist > 8) {
-          const pull = (1 - dist / reach) * 22 * card.depth;
+          const pull = (1 - dist / reach) * 18 * card.depth;
           targetAttractX = (dx / dist) * pull;
           targetAttractY = (dy / dist) * pull;
         }
       }
-      card.attractX += (targetAttractX - (card.attractX || 0)) * 0.08;
-      card.attractY += (targetAttractY - (card.attractY || 0)) * 0.08;
-      if (overlapsCore(card.x + card.attractX, card.y + card.attractY, w, h, coreBox())) {
-        card.attractX *= 0.35;
-        card.attractY *= 0.35;
-      }
-      const pushX = (card.anchorX + w / 2 - width / 2) * outward * 0.7;
+      card.attractX += (targetAttractX - card.attractX) * 0.08;
+      card.attractY += (targetAttractY - card.attractY) * 0.08;
+
+      const driftX = mobile ? 0 : state.driftX * card.depth;
+      const driftY = mobile ? 0 : state.driftY * card.depth;
+      const pushX = (card.anchorX + w / 2 - width / 2) * outward * 0.65;
       const pushY = (card.anchorY + h / 2 - height / 2) * outward * 0.45;
-      const scale = (0.9 + card.depth * 0.12) * (1 + outward * 0.12);
-      const visualW = w * scale;
-      const fade = confirming ? 0 : 1;
-      card.el.style.opacity = String(Math.max(0, 1 - outward * 1.15) * (card.depth < 0.6 ? 0.78 : 1) * fade);
-      const driftX = mobileMq.matches ? 0 : state.driftX * card.depth;
-      const driftY = mobileMq.matches ? 0 : state.driftY * card.depth;
-      let drawX = Math.max(14, Math.min(width - w - 14, card.x + card.attractX + driftX + pushX));
-      let drawY = Math.max(70, Math.min(height - h - 52, card.y + card.attractY + driftY + pushY));
-      if (!mobileMq.matches) {
-        const clear = keepOutOfCore(drawX, drawY, w + 8, h + 8, width, height);
-        drawX = clear.x;
-        drawY = Math.min(clear.y, height - h - 52);
+
+      let offsetX = floatX + card.attractX + driftX;
+      let offsetY = floatY + card.attractY + driftY;
+
+      // Never allow floating or cursor drift to enter the center compose area
+      if (overlapsRect(card.anchorX + offsetX, card.anchorY + offsetY, w, h, core)) {
+        offsetX = floatX * 0.25;
+        offsetY = floatY * 0.25;
+        if (overlapsRect(card.anchorX + offsetX, card.anchorY + offsetY, w, h, core)) {
+          offsetX = 0;
+          offsetY = 0;
+        }
       }
-      card.el.style.transform = "translate3d(" + drawX + "px," + drawY + "px,0) rotate(" + card.rot + "deg) scale(" + scale + ")";
+
+      const drawX = Math.max(padX, Math.min(width - w - padX, card.anchorX + offsetX + pushX));
+      const drawY = Math.max(minY, Math.min(height - h - padBottom, card.anchorY + offsetY + pushY));
+      const scale = 1 + outward * 0.1;
+      const fade = confirming ? 0 : 1;
+      const opacity = card.held ? 1 : Math.max(0, 1 - outward * 1.15) * card.baseOpacity * fade;
+
+      card.el.style.opacity = opacity.toFixed(3);
+      card.el.style.transform = "translate3d(" + drawX.toFixed(1) + "px," + drawY.toFixed(1) + "px,0) rotate(" + card.rot.toFixed(2) + "deg) scale(" + scale.toFixed(3) + ")";
     });
 
     if (moving && now > state.rotateAt) {
-      rotateOne();
+      rotateArchive();
       state.rotateAt = now + rotateDelay();
     }
     window.requestAnimationFrame(draw);
   }
 
   function addPersonalCard(story) {
-    const slotIndex = mobileMq.matches ? 0 : 6;
-    const occupant = state.cards.find(function (card) { return card.slot === slotIndex; });
-    if (occupant) {
-      occupant.el.remove();
-      state.cards = state.cards.filter(function (card) { return card !== occupant; });
-    }
-    renderCard(story, slotIndex, slotIndex + 1);
-    const card = state.cards[state.cards.length - 1];
-    card.el.classList.add("is-personal", "is-near", "is-fresh");
-    card.el.querySelector(".wall-credit").textContent = "Your story";
-    if (mobileMq.matches) stage.insertBefore(card.el, stage.firstChild);
-    placeCard(card, slotIndex);
+    const existing = state.config.stories.filter(function (item) { return item.id !== story.id; });
+    state.config.stories = [story].concat(existing);
+    rebuildWall(true);
   }
 
-  function rotateOne() {
-    const idle = state.cards.filter(function (card) { return !card.held && !card.story.personal; });
-    if (!idle.length) return;
+  function rotateArchive() {
+    const all = orderedStories();
+    if (all.length <= state.cards.length) return;
+    // Keep the newest foreground half locked; cycle older stories through the back half
+    const lockedCount = Math.ceil(state.cards.length * 0.5);
+    const backCards = state.cards.slice(lockedCount).filter(function (card) {
+      return !card.held && !card.story.personal;
+    });
+    if (!backCards.length) return;
     const used = state.cards.map(function (card) { return card.story.id; });
-    const next = pickStories(used)[0];
-    if (!next) return;
-    const card = idle[Math.floor(Math.random() * idle.length)];
+    const unseen = all.filter(function (story) { return used.indexOf(story.id) === -1; });
+    if (!unseen.length) return;
+    const next = unseen[state.archiveCursor % unseen.length];
+    state.archiveCursor += 1;
+    const card = backCards[Math.floor(Math.random() * backCards.length)];
     card.el.style.opacity = "0";
     window.setTimeout(function () {
       card.story = next;
@@ -368,8 +564,6 @@
       card.el.dataset.accent = next.accent || "gold";
       card.el.querySelector("p").textContent = wallText(next);
       card.el.querySelector(".wall-credit").textContent = creditFor(next);
-      card.el.setAttribute("aria-label", "Read the full story");
-      card.el.style.opacity = "1";
       card.el.classList.add("is-fresh");
       window.setTimeout(function () { card.el.classList.remove("is-fresh"); }, 1400);
     }, 420);
@@ -379,10 +573,20 @@
     if (!reader) return;
     state.reading = true;
     document.body.classList.add("wall-reading");
-    reader.querySelector("[data-wall-reader-kicker]").textContent = story.illustrative ? "Illustrative story" : "Shared story";
+    const kicker = story.personal && story.status === "pending"
+      ? "Your story · pending review"
+      : (story.illustrative ? "Illustrative story" : "Shared story");
+    reader.querySelector("[data-wall-reader-kicker]").textContent = kicker;
     reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
     reader.querySelector("[data-wall-reader-text]").textContent = story.text;
-    reader.querySelector("[data-wall-reader-share]").href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+    const shareLink = reader.querySelector("[data-wall-reader-share]");
+    if (story.status === "pending") {
+      shareLink.href = "/between-auditions/stories/?preview=1";
+      shareLink.textContent = "Preview story artwork";
+    } else {
+      shareLink.href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+      shareLink.textContent = "Open story page";
+    }
     if (typeof reader.showModal === "function") reader.showModal();
     else reader.setAttribute("open", "");
   }
@@ -395,7 +599,7 @@
 
   function growInput() {
     input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 168) + "px";
+    input.style.height = Math.min(input.scrollHeight, mobileMq.matches ? 88 : 120) + "px";
   }
 
   function updateDraft() {
@@ -501,8 +705,10 @@
   function publishedFrom(payload, result) {
     const story = result && result.story ? result.story : null;
     const anonymous = story ? !!story.anonymous : (payload.anonymous || !payload.firstName);
+    const nowIso = new Date().toISOString();
     return {
       id: (story && story.id) || (result && result.id) || ("local-" + Date.now()),
+      slug: (story && story.slug) || (result && result.slug) || "",
       text: (story && story.text) || payload.story,
       displayName: anonymous ? "" : ((story && story.displayName) || payload.firstName),
       location: anonymous ? "" : ((story && story.location) || payload.location),
@@ -510,7 +716,9 @@
       illustrative: false,
       featured: false,
       accent: (story && story.accent) || "turquoise",
-      status: "pending",
+      status: (result && result.status) || (story && story.status) || "pending",
+      submittedAt: nowIso,
+      publishedAt: nowIso,
       personal: true
     };
   }
@@ -522,13 +730,17 @@
       confirmForm.hidden = true;
       thanks.hidden = false;
       const personal = publishedFrom(payload, result);
-      personal.status = (result && result.status) || "pending";
+      if (personal.status === "approved") rememberPublished(personal);
       if (window.ATStories) window.ATStories.rememberPending(personal);
       draft.hidden = true;
       input.value = "";
       sessionStorage.removeItem(DRAFT_KEY);
       root.classList.remove("is-confirming");
-      if (mobileMq.matches) root.scrollIntoView({ block: "start" });
+      window.scrollTo({ top: 0, behavior: "auto" });
+      state.scrollProgress = 0;
+      root.classList.remove("is-leaving");
+      coreEl.style.opacity = "1";
+      addPersonalCard(personal);
       localStorage.setItem("at-living-last-submit", String(Date.now()));
       track("living_wall_submit");
       updateDraft();
@@ -548,7 +760,7 @@
         state.apiLive = !!(apiData && Array.isArray(apiData.stories));
         const apiStories = state.apiLive ? apiData.stories.filter(publicStory) : [];
         const fileStories = (fileData.stories || []).filter(publicStory);
-        state.config.stories = mergeStories(apiStories.length ? apiStories : fileStories);
+        state.config.stories = mergeStories(apiStories.length ? apiStories : fileStories, sessionPending());
       });
     });
   }
@@ -559,12 +771,12 @@
       if (!response.ok) throw new Error("no api");
       return response.json();
     }).then(function (data) {
-      const next = mergeStories((data.stories || []).filter(publicStory));
-      const before = state.config.stories.map(function (story) { return story.id; }).sort().join("|");
-      const after = next.map(function (story) { return story.id; }).sort().join("|");
+      const next = mergeStories((data.stories || []).filter(publicStory), sessionPending());
+      const before = state.config.stories.map(function (story) { return story.id; }).join("|");
+      const after = next.map(function (story) { return story.id; }).join("|");
       if (before === after) return;
       state.config.stories = next;
-      rebuildWall();
+      rebuildWall(true);
     }).catch(function () {});
   }
 
@@ -600,17 +812,19 @@
     root.querySelector("[data-wall-back]").addEventListener("click", function () {
       confirmForm.hidden = true;
       root.classList.remove("is-confirming");
+      window.scrollTo({ top: 0, behavior: "auto" });
       updateScroll();
       showError("");
       updateDraft();
-      if (mobileMq.matches) root.scrollIntoView({ block: "start" });
-      else input.focus();
+      layoutCards();
+      if (!mobileMq.matches) input.focus();
     });
     root.querySelector("[data-wall-again]").addEventListener("click", function () {
       thanks.hidden = true;
       root.classList.remove("is-submitting");
       showError("");
       updateDraft();
+      layoutCards();
       input.focus();
     });
 
@@ -651,6 +865,7 @@
     }
 
     root.addEventListener("pointermove", function (event) {
+      if (event.pointerType === "touch") return;
       const box = root.getBoundingClientRect();
       state.pointerX = event.clientX - box.left;
       state.pointerY = event.clientY - box.top;
@@ -674,13 +889,7 @@
       state.scrollProgress = reduceMotion || locked ? 0 : progress;
       root.classList.toggle("is-leaving", !locked && progress > 0.18);
       const fade = locked ? "1" : String(Math.max(0, 1 - progress * 1.35));
-      if (mobileMq.matches) {
-        [root.querySelector(".wall-intro"), root.querySelector(".wall-rail-label"), root.querySelector(".wall-compose"), stage].forEach(function (part) {
-          if (part) part.style.opacity = fade;
-        });
-      } else {
-        root.querySelector("[data-wall-core]").style.opacity = fade;
-      }
+      coreEl.style.opacity = fade;
     }
 
     window.addEventListener("scroll", updateScroll, { passive: true });
@@ -701,13 +910,23 @@
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
-      if (state.cards.length) rebuildWall();
-    }, 160);
+      if (!state.cards.length || root.classList.contains("is-confirming")) return;
+      const w = root.clientWidth;
+      const h = root.clientHeight;
+      const wChanged = Math.abs(w - state.lastLayoutW) > 16;
+      const hChanged = Math.abs(h - state.lastLayoutH) > (mobileMq.matches ? 120 : 24);
+      if (wChanged || hChanged) rebuildWall(false);
+    }, 180);
   });
 
   loadStories().then(function () {
     bind();
-    rebuildWall();
+    rebuildWall(false);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (!root.classList.contains("is-confirming")) layoutCards();
+      });
+    }
     state.rotateAt = performance.now() + rotateDelay();
     window.requestAnimationFrame(draw);
   }).catch(function () {
