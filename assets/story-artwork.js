@@ -110,7 +110,7 @@
     }
   };
 
-  const LOGO_SRC = "/assets/at-star.png";
+  const LOGO_SRC = "/assets/at-logo.png";
   const imageCache = new Map();
   let grainPatternCanvas = null;
 
@@ -321,66 +321,90 @@
     }
   }
 
+  function getFooterMetrics(size, theme) {
+    const compact = size.height <= 1100;
+    const centered = theme.layout === "centered";
+    const logoSize = centered ? (compact ? 114 : 132) : (compact ? 116 : 130);
+    const reserve = centered ? (logoSize + 116) : (logoSize + 88);
+    return { logoSize: logoSize, reserve: reserve };
+  }
+
+  function drawLogo(ctx, logoImg, x, y, size) {
+    if (!logoImg) return;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 4;
+    ctx.drawImage(logoImg, x, y, size, size);
+    ctx.restore();
+  }
+
   function drawFooter(ctx, size, theme, author, logoImg) {
     const w = size.width;
     const h = size.height;
     const padX = size.padX;
     const footerBottom = h - size.safeBottom;
     const centered = theme.layout === "centered";
+    const metrics = getFooterMetrics(size, theme);
+    const logoSize = metrics.logoSize;
 
     if (centered) {
+      const captionY = footerBottom - 4;
+      const logoBottom = captionY - 22;
+      const logoTop = logoBottom - logoSize;
+      const authorY = logoTop - 12;
+      const ruleY = authorY - 46;
+
       ctx.fillStyle = theme.accentSoft;
-      ctx.fillRect(w / 2 - 44, footerBottom - 168, 88, 2);
+      ctx.fillRect(w / 2 - 44, ruleY, 88, 2);
 
       ctx.textAlign = "center";
       ctx.fillStyle = theme.accent;
       ctx.font = "600 30px Outfit, sans-serif";
-      ctx.fillText(author, w / 2, footerBottom - 114);
+      ctx.fillText(author, w / 2, authorY);
 
-      const lockupY = footerBottom - 36;
-      ctx.font = "500 24px Outfit, sans-serif";
-      const label = "Between Auditions  ·  auditiontracker.co.uk";
       if (logoImg) {
-        const logoH = 44;
-        const logoW = Math.round((logoImg.naturalWidth / Math.max(logoImg.naturalHeight, 1)) * logoH);
-        const textW = ctx.measureText(label).width;
-        const totalW = logoW + 18 + textW;
-        const startX = (w - totalW) / 2;
-        ctx.drawImage(logoImg, startX, lockupY - logoH * 0.72, logoW, logoH);
-        ctx.textAlign = "left";
-        ctx.fillStyle = theme.dim;
-        ctx.fillText(label, startX + logoW + 18, lockupY);
-      } else {
-        ctx.fillStyle = theme.dim;
-        ctx.fillText(label, w / 2, lockupY);
+        drawLogo(ctx, logoImg, Math.round((w - logoSize) / 2), logoTop, logoSize);
       }
+
+      ctx.fillStyle = theme.dim;
+      ctx.font = "500 22px Outfit, sans-serif";
+      ctx.fillText("Between Auditions  ·  auditiontracker.co.uk", w / 2, captionY);
       ctx.textAlign = "left";
       return;
     }
 
+    const logoTop = footerBottom - logoSize + 8;
+    const logoCenterY = logoTop + logoSize * 0.5;
+    const ruleY = logoTop - 6;
+    const authorY = ruleY - 24;
+
     ctx.textAlign = "left";
     ctx.fillStyle = theme.accent;
     ctx.font = "600 30px Outfit, sans-serif";
-    ctx.fillText(author, padX, footerBottom - 102);
+    ctx.fillText(author, padX, authorY);
 
     ctx.fillStyle = theme.accentSoft;
-    ctx.fillRect(padX, footerBottom - 76, w - padX * 2, 1.5);
+    ctx.fillRect(padX, ruleY, w - padX * 2, 1.5);
 
-    const brandY = footerBottom - 26;
     let textX = padX;
     if (logoImg) {
-      const logoH = 48;
-      const logoW = Math.round((logoImg.naturalWidth / Math.max(logoImg.naturalHeight, 1)) * logoH);
-      ctx.drawImage(logoImg, padX, brandY - logoH * 0.74, logoW, logoH);
-      textX = padX + logoW + 18;
+      // Shift left slightly to compensate for transparent margin around at-logo.png
+      const logoX = padX - Math.round(logoSize * 0.08);
+      drawLogo(ctx, logoImg, logoX, logoTop, logoSize);
+      const dividerX = logoX + logoSize + 6;
+      ctx.fillStyle = theme.accentSoft;
+      ctx.fillRect(dividerX, Math.round(logoCenterY - 22), 1.5, 44);
+      textX = dividerX + 22;
     }
+
     ctx.fillStyle = theme.text;
-    ctx.font = "600 24px Outfit, sans-serif";
-    ctx.fillText("Audition Tracker", textX, brandY - 12);
+    ctx.font = "600 25px Outfit, sans-serif";
+    ctx.fillText("Between Auditions", textX, Math.round(logoCenterY - 4));
 
     ctx.fillStyle = theme.dim;
     ctx.font = "400 21px Outfit, sans-serif";
-    ctx.fillText("Between Auditions · auditiontracker.co.uk", textX, brandY + 18);
+    ctx.fillText("auditiontracker.co.uk", textX, Math.round(logoCenterY + 24));
   }
 
   async function draw(canvas, story, options) {
@@ -434,7 +458,8 @@
     const textLeft = hasRail ? padX + 38 : padX;
     const textMaxW = hasRail ? (w - padX * 2 - 38) : (w - padX * 2);
     const contentTop = size.safeTop + (hasRail ? 115 : 150);
-    const footerTop = h - size.safeBottom - 195;
+    const footerMetrics = getFooterMetrics(size, theme);
+    const footerTop = h - size.safeBottom - footerMetrics.reserve;
     const availableH = Math.max(240, footerTop - contentTop);
 
     const fit = fitStoryLines(ctx, story.text, textMaxW, availableH, size);
