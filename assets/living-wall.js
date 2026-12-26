@@ -38,7 +38,8 @@
     archiveCursor: 0,
     apiLive: false,
     lastLayoutW: 0,
-    lastLayoutH: 0
+    lastLayoutH: 0,
+    readerStory: null
   };
 
   function track(name) {
@@ -571,10 +572,9 @@
     }, 420);
   }
 
-  function openReader(story) {
-    if (!reader) return;
-    state.reading = true;
-    document.body.classList.add("wall-reading");
+  function renderReaderContent(story) {
+    if (!reader || !story) return;
+    state.readerStory = story;
     const kicker = story.personal
       ? "Your story"
       : (story.illustrative ? "Illustrative story" : "Shared story");
@@ -582,6 +582,14 @@
     reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
     reader.querySelector("[data-wall-reader-text]").textContent = story.text;
     const shareLink = reader.querySelector("[data-wall-reader-share]");
+    const editBtn = reader.querySelector("[data-wall-reader-edit]");
+    const deleteBtn = reader.querySelector("[data-wall-reader-delete]");
+    const removeLink = reader.querySelector("[data-wall-reader-remove]");
+    const editForm = reader.querySelector("[data-wall-reader-edit-form]");
+    const deleteConfirm = reader.querySelector("[data-wall-reader-delete-confirm]");
+    const textEl = reader.querySelector("[data-wall-reader-text]");
+    const actionsEl = reader.querySelector("[data-wall-reader-actions]");
+
     const isOwn = !!(story.personal || (window.ATStories && window.ATStories.isOwnStory(story)));
     const targetPath = (window.ATStories && typeof window.ATStories.storyPath === "function")
       ? window.ATStories.storyPath(story)
@@ -596,12 +604,27 @@
       shareLink.href = targetPath;
       shareLink.textContent = "Read story";
     }
+    if (editBtn) editBtn.hidden = !isOwn;
+    if (deleteBtn) deleteBtn.hidden = !isOwn;
+    if (removeLink) removeLink.hidden = isOwn;
+    if (textEl) textEl.hidden = false;
+    if (actionsEl) actionsEl.hidden = false;
+    if (editForm) editForm.hidden = true;
+    if (deleteConfirm) deleteConfirm.hidden = true;
+  }
+
+  function openReader(story) {
+    if (!reader) return;
+    state.reading = true;
+    document.body.classList.add("wall-reading");
+    renderReaderContent(story);
     if (typeof reader.showModal === "function") reader.showModal();
     else reader.setAttribute("open", "");
   }
 
   function closeReader() {
     state.reading = false;
+    state.readerStory = null;
     document.body.classList.remove("wall-reading");
     if (reader && reader.open) reader.close();
   }
@@ -685,6 +708,7 @@
     return {
       id: id,
       slug: (story && story.slug) || (result && result.slug) || id,
+      editToken: (result && result.editToken) || "",
       text: (story && story.text) || payload.story,
       displayName: anonymous ? "" : ((story && story.displayName) || payload.firstName),
       location: anonymous ? "" : ((story && story.location) || payload.location),
@@ -881,6 +905,113 @@
       reader.querySelector("[data-wall-reader-close]").addEventListener("click", closeReader);
       reader.addEventListener("close", closeReader);
       reader.addEventListener("cancel", closeReader);
+
+      const editBtn = reader.querySelector("[data-wall-reader-edit]");
+      const deleteBtn = reader.querySelector("[data-wall-reader-delete]");
+      const editForm = reader.querySelector("[data-wall-reader-edit-form]");
+      const editCancel = reader.querySelector("[data-wall-reader-edit-cancel]");
+      const editError = reader.querySelector("[data-wall-reader-edit-error]");
+      const deleteConfirm = reader.querySelector("[data-wall-reader-delete-confirm]");
+      const deleteYes = reader.querySelector("[data-wall-reader-delete-yes]");
+      const deleteCancel = reader.querySelector("[data-wall-reader-delete-cancel]");
+      const deleteError = reader.querySelector("[data-wall-reader-delete-error]");
+      const textEl = reader.querySelector("[data-wall-reader-text]");
+      const actionsEl = reader.querySelector("[data-wall-reader-actions]");
+
+      if (editBtn && editForm) {
+        editBtn.addEventListener("click", function () {
+          const current = state.readerStory;
+          if (!current) return;
+          editForm.elements.story.value = current.text || "";
+          editForm.elements.firstName.value = current.displayName || "";
+          editForm.elements.location.value = current.location || "";
+          editForm.elements.anonymous.checked = !!current.anonymous || !current.displayName;
+          if (editError) { editError.hidden = true; editError.textContent = ""; }
+          if (deleteConfirm) deleteConfirm.hidden = true;
+          if (textEl) textEl.hidden = true;
+          if (actionsEl) actionsEl.hidden = true;
+          editForm.hidden = false;
+          editForm.elements.story.focus();
+        });
+      }
+
+      if (editCancel && editForm) {
+        editCancel.addEventListener("click", function () {
+          editForm.hidden = true;
+          if (textEl) textEl.hidden = false;
+          if (actionsEl) actionsEl.hidden = false;
+        });
+      }
+
+      if (editForm) {
+        const saveBtn = editForm.querySelector("button[type='submit']");
+        const saveLabel = saveBtn ? saveBtn.textContent : "Save changes";
+        editForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          const current = state.readerStory;
+          if (!current || !window.ATStories || typeof window.ATStories.updateStory !== "function") return;
+          if (editError) { editError.hidden = true; editError.textContent = ""; }
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; }
+          window.ATStories.updateStory(current, {
+            text: editForm.elements.story.value,
+            firstName: editForm.elements.firstName.value,
+            location: editForm.elements.location.value,
+            anonymous: editForm.elements.anonymous.checked
+          }).then(function (updated) {
+            state.config.stories = state.config.stories.map(function (item) {
+              return item.id === updated.id ? updated : item;
+            });
+            rebuildWall(true);
+            renderReaderContent(updated);
+          }).catch(function (err) {
+            if (editError) {
+              editError.hidden = false;
+              editError.textContent = (err && (err.userMessage || err.message)) || "Your story could not be saved.";
+            }
+          }).finally(function () {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = saveLabel; }
+          });
+        });
+      }
+
+      if (deleteBtn && deleteConfirm) {
+        deleteBtn.addEventListener("click", function () {
+          if (deleteError) { deleteError.hidden = true; deleteError.textContent = ""; }
+          if (editForm) editForm.hidden = true;
+          deleteConfirm.hidden = false;
+        });
+      }
+
+      if (deleteCancel && deleteConfirm) {
+        deleteCancel.addEventListener("click", function () {
+          deleteConfirm.hidden = true;
+        });
+      }
+
+      if (deleteYes) {
+        const delLabel = deleteYes.textContent;
+        deleteYes.addEventListener("click", function () {
+          const current = state.readerStory;
+          if (!current || !window.ATStories || typeof window.ATStories.deleteStory !== "function") return;
+          deleteYes.disabled = true;
+          deleteYes.textContent = "Deleting…";
+          window.ATStories.deleteStory(current).then(function () {
+            state.config.stories = state.config.stories.filter(function (item) {
+              return item.id !== current.id && (!current.slug || item.slug !== current.slug);
+            });
+            rebuildWall(false);
+            closeReader();
+          }).catch(function (err) {
+            if (deleteError) {
+              deleteError.hidden = false;
+              deleteError.textContent = (err && (err.userMessage || err.message)) || "Your story could not be deleted.";
+            }
+          }).finally(function () {
+            deleteYes.disabled = false;
+            deleteYes.textContent = delLabel;
+          });
+        });
+      }
     }
 
     root.addEventListener("pointermove", function (event) {

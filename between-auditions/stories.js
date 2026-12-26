@@ -177,35 +177,210 @@
     }
   }
 
-  function refreshMyArtworkBar(stories) {
-    const myBar = document.querySelector("[data-my-artwork-bar]");
-    const panel = document.querySelector("[data-artwork-panel]");
-    const mine = storiesApi.authoredStories();
-    if (!myBar || !mine.length) return;
-    myBar.hidden = false;
-    const openBtn = myBar.querySelector("[data-open-my-artwork]");
-    if (openBtn && !openBtn._bound) {
-      openBtn._bound = true;
-      openBtn.addEventListener("click", function () {
-        const latest = storiesApi.latestAuthored();
-        if (!latest) return;
-        const list = (myBar._stories || stories || []);
-        const liveMatch = storiesApi.findStory(list, latest.slug || latest.id);
-        renderArtworkPanel(panel, liveMatch || latest, !!liveMatch);
-        if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
-      });
-    }
-    if (stories) myBar._stories = stories;
-  }
-
   function createStoryListItem(story) {
     const link = document.createElement("a");
     link.href = storiesApi.storyPath(story);
+    link.dataset.storyId = story.id || story.slug || "";
     link.innerHTML = "<span class='meta'></span><span><strong></strong><p></p></span>";
     link.querySelector(".meta").textContent = story.illustrative ? "Illustrative" : (story.personal ? "Your story" : "Actor story");
     link.querySelector("strong").textContent = storiesApi.credit(story);
     link.querySelector("p").textContent = storiesApi.excerpt(story, 180);
     return link;
+  }
+
+  function setupEditDelete(options) {
+    const editPanel = document.querySelector("[data-story-edit-panel]");
+    const editForm = document.querySelector("[data-story-edit-form]");
+    const editError = document.querySelector("[data-edit-error]");
+    const editCancel = document.querySelector("[data-edit-cancel]");
+    const deleteConfirm = document.querySelector("[data-delete-confirm]");
+    const deleteYes = document.querySelector("[data-delete-yes]");
+    const deleteCancel = document.querySelector("[data-delete-cancel]");
+    const deleteError = document.querySelector("[data-delete-error]");
+
+    let activeStory = null;
+
+    function openEdit(story) {
+      if (!story || !editPanel || !editForm) return;
+      activeStory = story;
+      editForm.elements.story.value = story.text || "";
+      editForm.elements.firstName.value = story.displayName || "";
+      editForm.elements.location.value = story.location || "";
+      editForm.elements.anonymous.checked = !!story.anonymous || !story.displayName;
+      setStatus(editError, "");
+      if (deleteConfirm) deleteConfirm.hidden = true;
+      editPanel.hidden = false;
+      editPanel.scrollIntoView({ block: "start", behavior: "smooth" });
+      editForm.elements.story.focus();
+    }
+
+    function openDelete(story) {
+      if (!story || !deleteConfirm) return;
+      activeStory = story;
+      setStatus(deleteError, "");
+      if (editPanel) editPanel.hidden = true;
+      deleteConfirm.hidden = false;
+      deleteConfirm.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
+    if (editCancel && !editCancel._bound) {
+      editCancel._bound = true;
+      editCancel.addEventListener("click", function () {
+        if (editPanel) editPanel.hidden = true;
+        setStatus(editError, "");
+      });
+    }
+
+    if (editForm && !editForm._bound) {
+      editForm._bound = true;
+      const saveBtn = editForm.querySelector("button[type='submit']");
+      const saveLabel = saveBtn ? saveBtn.textContent : "Save changes";
+      editForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!activeStory || typeof storiesApi.updateStory !== "function") return;
+        setStatus(editError, "");
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; }
+        storiesApi.updateStory(activeStory, {
+          text: editForm.elements.story.value,
+          firstName: editForm.elements.firstName.value,
+          location: editForm.elements.location.value,
+          anonymous: editForm.elements.anonymous.checked
+        }).then(function (updated) {
+          activeStory = updated;
+          if (editPanel) editPanel.hidden = true;
+          if (options && typeof options.onUpdated === "function") options.onUpdated(updated);
+        }).catch(function (err) {
+          setStatus(editError, (err && (err.userMessage || err.message)) || "Your story could not be updated.", "error");
+        }).finally(function () {
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = saveLabel; }
+        });
+      });
+    }
+
+    if (deleteCancel && !deleteCancel._bound) {
+      deleteCancel._bound = true;
+      deleteCancel.addEventListener("click", function () {
+        if (deleteConfirm) deleteConfirm.hidden = true;
+        setStatus(deleteError, "");
+      });
+    }
+
+    if (deleteYes && !deleteYes._bound) {
+      deleteYes._bound = true;
+      const delLabel = deleteYes.textContent;
+      deleteYes.addEventListener("click", function () {
+        if (!activeStory || typeof storiesApi.deleteStory !== "function") return;
+        const target = activeStory;
+        setStatus(deleteError, "");
+        deleteYes.disabled = true;
+        deleteYes.textContent = "Deleting…";
+        storiesApi.deleteStory(target).then(function () {
+          activeStory = null;
+          if (deleteConfirm) deleteConfirm.hidden = true;
+          if (options && typeof options.onDeleted === "function") options.onDeleted(target);
+        }).catch(function (err) {
+          setStatus(deleteError, (err && (err.userMessage || err.message)) || "Your story could not be deleted.", "error");
+        }).finally(function () {
+          deleteYes.disabled = false;
+          deleteYes.textContent = delLabel;
+        });
+      });
+    }
+
+    return { openEdit: openEdit, openDelete: openDelete };
+  }
+
+  let collectionEditor = null;
+
+  function currentCollectionOwnStory(myBar) {
+    const panel = document.querySelector("[data-artwork-panel]");
+    if (panel && !panel.hidden && panel._art && panel._art.story && storiesApi.isOwnStory(panel._art.story)) {
+      return panel._art.story;
+    }
+    const latest = storiesApi.latestAuthored();
+    if (!latest) return null;
+    const list = (myBar && myBar._stories) || [];
+    return storiesApi.findStory(list, latest.slug || latest.id) || latest;
+  }
+
+  function refreshMyArtworkBar(stories) {
+    const myBar = document.querySelector("[data-my-artwork-bar]");
+    const panel = document.querySelector("[data-artwork-panel]");
+    if (!myBar) return;
+    if (stories) myBar._stories = stories;
+    const mine = storiesApi.authoredStories();
+    myBar.hidden = !mine.length;
+    if (!mine.length) return;
+
+    if (!collectionEditor) {
+      collectionEditor = setupEditDelete({
+        onUpdated: function (updated) {
+          if (myBar._stories) {
+            myBar._stories = myBar._stories.map(function (item) {
+              return item.id === updated.id ? updated : item;
+            });
+          }
+          const listEl = document.querySelector("[data-story-list]");
+          if (listEl) {
+            const existing = listEl.querySelector("[data-story-id='" + CSS.escape(updated.id) + "']");
+            const nextNode = createStoryListItem(updated);
+            if (existing) existing.replaceWith(nextNode);
+            else listEl.prepend(nextNode);
+          }
+          if (panel && !panel.hidden && panel._art && panel._art.story && panel._art.story.id === updated.id) {
+            renderArtworkPanel(panel, updated, true);
+          }
+          const success = document.querySelector("[data-form-success]");
+          setStatus(success, "Your story changes have been saved.", "success");
+        },
+        onDeleted: function (deleted) {
+          if (myBar._stories) {
+            myBar._stories = myBar._stories.filter(function (item) { return item.id !== deleted.id; });
+          }
+          const listEl = document.querySelector("[data-story-list]");
+          if (listEl) {
+            const existing = listEl.querySelector("[data-story-id='" + CSS.escape(deleted.id) + "']");
+            if (existing) existing.remove();
+          }
+          if (panel && panel._art && panel._art.story && panel._art.story.id === deleted.id) {
+            panel.hidden = true;
+          }
+          refreshMyArtworkBar();
+          const banner = document.querySelector("[data-deleted-banner]");
+          if (banner) {
+            banner.hidden = false;
+            banner.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        }
+      });
+    }
+
+    const openBtn = myBar.querySelector("[data-open-my-artwork]");
+    if (openBtn && !openBtn._bound) {
+      openBtn._bound = true;
+      openBtn.addEventListener("click", function () {
+        const target = currentCollectionOwnStory(myBar);
+        if (!target) return;
+        renderArtworkPanel(panel, target, true);
+        if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+    }
+    const editBtn = myBar.querySelector("[data-edit-my-story]");
+    if (editBtn && !editBtn._bound) {
+      editBtn._bound = true;
+      editBtn.addEventListener("click", function () {
+        const target = currentCollectionOwnStory(myBar);
+        if (target && collectionEditor) collectionEditor.openEdit(target);
+      });
+    }
+    const deleteBtn = myBar.querySelector("[data-delete-my-story]");
+    if (deleteBtn && !deleteBtn._bound) {
+      deleteBtn._bound = true;
+      deleteBtn.addEventListener("click", function () {
+        const target = currentCollectionOwnStory(myBar);
+        if (target && collectionEditor) collectionEditor.openDelete(target);
+      });
+    }
   }
 
   function bindForm(form) {
@@ -257,6 +432,7 @@
         const published = {
           id: id,
           slug: (result && result.slug) || id,
+          editToken: (result && result.editToken) || "",
           text: payload.story,
           displayName: payload.anonymous ? "" : payload.firstName,
           location: payload.anonymous ? "" : payload.location,
@@ -331,6 +507,10 @@
 
     const params = new URLSearchParams(location.search);
     const panel = document.querySelector("[data-artwork-panel]");
+    if (params.get("deleted") === "1") {
+      const deletedBanner = document.querySelector("[data-deleted-banner]");
+      if (deletedBanner) deletedBanner.hidden = false;
+    }
     refreshMyArtworkBar(config.stories);
 
     if (params.get("preview") === "1") {
@@ -356,18 +536,24 @@
       document.title = "Story not available - Between Auditions";
       return;
     }
-    document.title = storiesApi.credit(story) + " - Between Auditions";
-    const description = document.querySelector("meta[name='description']");
-    if (description) description.setAttribute("content", storiesApi.excerpt(story, 150));
-    article.hidden = false;
-    article.querySelector("[data-story-kicker]").textContent = story.illustrative ? "Illustrative story" : "Actor story";
-    article.querySelector("[data-story-credit]").textContent = storiesApi.credit(story);
-    article.querySelector("[data-story-text]").textContent = story.text;
-    const locationNode = article.querySelector("[data-story-location]");
-    if (locationNode) {
-      locationNode.hidden = !story.location || story.anonymous;
-      locationNode.textContent = story.location || "";
+    function paintStoryDetails(current) {
+      document.title = storiesApi.credit(current) + " - Between Auditions";
+      const description = document.querySelector("meta[name='description']");
+      if (description) description.setAttribute("content", storiesApi.excerpt(current, 150));
+      article.querySelector("[data-story-kicker]").textContent = current.illustrative ? "Illustrative story" : (current.personal ? "Your story" : "Actor story");
+      article.querySelector("[data-story-credit]").textContent = storiesApi.credit(current);
+      article.querySelector("[data-story-text]").textContent = current.text;
+      const locationNode = article.querySelector("[data-story-location]");
+      if (locationNode) {
+        locationNode.hidden = !current.location || current.anonymous;
+        locationNode.textContent = current.location || "";
+      }
     }
+
+    let currentStory = story;
+    article.hidden = false;
+    paintStoryDetails(currentStory);
+
     const others = article.querySelector("[data-other-stories]");
     config.stories.filter(function (item) { return item.id !== story.id; }).slice(0, 4).forEach(function (item) {
       const link = document.createElement("a");
@@ -381,12 +567,47 @@
 
     const panel = document.querySelector("[data-artwork-panel]");
     const ownCta = document.querySelector("[data-own-story-cta]");
-    if (storiesApi.isOwnStory(story)) {
+    const ownActions = document.querySelector("[data-own-story-actions]");
+    const removeLink = document.querySelector("[data-request-removal]");
+    const editSuccess = document.querySelector("[data-edit-success]");
+
+    if (storiesApi.isOwnStory(currentStory)) {
       if (ownCta) ownCta.hidden = true;
-      renderArtworkPanel(panel, story, true);
+      if (ownActions) ownActions.hidden = false;
+      if (removeLink) removeLink.hidden = true;
+      renderArtworkPanel(panel, currentStory, true);
+
+      const editor = setupEditDelete({
+        onUpdated: function (updated) {
+          currentStory = updated;
+          paintStoryDetails(updated);
+          renderArtworkPanel(panel, updated, true);
+          setStatus(editSuccess, "Your story has been updated.", "success");
+        },
+        onDeleted: function () {
+          window.location.href = "/between-auditions/stories/?deleted=1";
+        }
+      });
+
+      const editBtn = document.querySelector("[data-edit-own-story]");
+      if (editBtn) {
+        editBtn.addEventListener("click", function () {
+          setStatus(editSuccess, "");
+          editor.openEdit(currentStory);
+        });
+      }
+      const deleteBtn = document.querySelector("[data-delete-own-story]");
+      if (deleteBtn) {
+        deleteBtn.addEventListener("click", function () {
+          setStatus(editSuccess, "");
+          editor.openDelete(currentStory);
+        });
+      }
     } else {
       if (panel) panel.hidden = true;
+      if (ownActions) ownActions.hidden = true;
       if (ownCta) ownCta.hidden = false;
+      if (removeLink) removeLink.hidden = false;
     }
     storiesApi.track("story_view");
   }

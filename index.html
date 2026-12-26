@@ -116,8 +116,8 @@
     </script>
 
     <link rel="stylesheet" href="assets/cinematic.css?v=20261224d">
-    <link rel="stylesheet" href="assets/living-wall.css?v=20261226d">
-    <link rel="stylesheet" href="between-auditions/between-auditions.css?v=20261226b">
+    <link rel="stylesheet" href="assets/living-wall.css?v=20261226f">
+    <link rel="stylesheet" href="between-auditions/between-auditions.css?v=20261226f">
     <link rel="icon" type="image/png" href="assets/at-logo-stars-bg.png">
 </head>
 <body class="cinematic-home">
@@ -712,14 +712,46 @@
     </footer>
 
     <dialog class="wall-reader" id="wall-reader" aria-labelledby="wall-reader-title">
-        <button type="button" data-wall-reader-close aria-label="Close story">×</button>
+        <button class="wall-reader-close" type="button" data-wall-reader-close aria-label="Close story">×</button>
         <p class="wall-reader-kicker" data-wall-reader-kicker></p>
         <h2 id="wall-reader-title" data-wall-reader-credit></h2>
         <p data-wall-reader-text></p>
-        <p class="wall-reader-actions">
+        <p class="wall-reader-actions" data-wall-reader-actions>
             <a data-wall-reader-share href="/between-auditions/stories/">Open story page</a>
-            <a href="stories/remove.html">Request removal</a>
+            <button class="wall-reader-link" type="button" data-wall-reader-edit hidden>Edit story</button>
+            <button class="wall-reader-link is-danger" type="button" data-wall-reader-delete hidden>Delete story</button>
+            <a data-wall-reader-remove href="stories/remove.html">Request removal</a>
         </p>
+        <div class="wall-reader-confirm" data-wall-reader-delete-confirm hidden>
+            <p>Delete this story? It will be removed from the wall.</p>
+            <div class="cta-row">
+                <button class="btn btn-danger" type="button" data-wall-reader-delete-yes>Yes, delete</button>
+                <button class="btn btn-ghost" type="button" data-wall-reader-delete-cancel>Cancel</button>
+            </div>
+            <p class="wall-error" data-wall-reader-delete-error hidden></p>
+        </div>
+        <form class="wall-reader-edit-form" data-wall-reader-edit-form hidden>
+            <label>Your story
+                <textarea name="story" rows="5" maxlength="1800" required></textarea>
+            </label>
+            <div class="wall-fields">
+                <label>First name <span>optional</span>
+                    <input type="text" name="firstName" maxlength="40" autocomplete="given-name">
+                </label>
+                <label>City or country <span>optional</span>
+                    <input type="text" name="location" maxlength="60" autocomplete="country-name">
+                </label>
+            </div>
+            <label class="wall-check">
+                <input type="checkbox" name="anonymous">
+                Publish anonymously
+            </label>
+            <p class="wall-error" data-wall-reader-edit-error hidden></p>
+            <div class="cta-row">
+                <button class="btn btn-primary" type="submit">Save changes</button>
+                <button class="btn btn-ghost" type="button" data-wall-reader-edit-cancel>Cancel</button>
+            </div>
+        </form>
     </dialog>
 
     <dialog class="story-modal" id="story-modal" aria-labelledby="story-modal-title">
@@ -741,8 +773,8 @@
     <script src="assets/vendor/ScrollTrigger.min.js"></script>
     <script src="assets/cinematic.js?v=20261224d"></script>
     <script src="assets/story-language.js?v=20261226e"></script>
-    <script src="assets/between-auditions-stories.js?v=20261226e"></script>
-    <script src="assets/living-wall.js?v=20261226e"></script>
+    <script src="assets/between-auditions-stories.js?v=20261226f"></script>
+    <script src="assets/living-wall.js?v=20261226f"></script>
     <script src="between-auditions/site.js?v=20261224i"></script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </body>

@@ -302,9 +302,11 @@ async function handleApi(req, res) {
     const accents = ["turquoise", "folly", "gold"];
     const anonymous = body.anonymous !== false || !firstName;
     const id = "story-" + crypto.randomBytes(6).toString("hex");
+    const editToken = crypto.randomBytes(18).toString("hex");
     const record = {
       id: id,
       slug: slugify(story, id),
+      editToken: editToken,
       text: story,
       excerpt: "",
       displayExcerpt: "",
@@ -331,6 +333,7 @@ async function handleApi(req, res) {
       ok: true,
       id: record.id,
       slug: record.slug,
+      editToken: editToken,
       status: "approved",
       story: {
         id: record.id,
@@ -343,6 +346,48 @@ async function handleApi(req, res) {
         status: "approved"
       }
     });
+  }
+
+  if ((req.method === "PATCH" || req.method === "DELETE") && publicStoryMatch) {
+    const storyId = decodeURIComponent(publicStoryMatch[1]);
+    const body = await readBody(req).catch(function () { return {}; });
+    const token = cleanText((body && body.editToken) || req.headers["x-story-edit-token"] || "", 120);
+    if (!token) return send(res, 401, { ok: false, error: "Author token required." });
+
+    const store = readStore();
+    const index = store.stories.findIndex(function (item) {
+      return item.id === storyId || item.slug === storyId;
+    });
+    if (index === -1) return send(res, 404, { ok: false, error: "Story not found." });
+    const existing = store.stories[index];
+    if (!existing.editToken || existing.editToken !== token) {
+      return send(res, 403, { ok: false, error: "Only the actor who wrote this story can change it." });
+    }
+
+    if (req.method === "DELETE") {
+      store.stories.splice(index, 1);
+      if (store.storyOfTheWeek === existing.id) store.storyOfTheWeek = "";
+      writeStore(store);
+      return send(res, 200, { ok: true, deleted: true, id: existing.id });
+    }
+
+    const nextText = cleanStory(body.story !== undefined ? body.story : body.text);
+    if (nextText.length < 12) return send(res, 400, { ok: false, error: "Write a little more of your story before saving." });
+    if (nextText.length > 1800) return send(res, 400, { ok: false, error: "Please shorten your story before saving." });
+    const nextFirst = cleanText(body.firstName !== undefined ? body.firstName : body.displayName, 40);
+    const nextLoc = cleanText(body.location, 60);
+    if (language.containsBlockedLanguage(nextText) || language.containsBlockedLanguage(nextFirst) || language.containsBlockedLanguage(nextLoc)) {
+      return send(res, 400, { ok: false, error: "Please rewrite your story without cursing or offensive language." });
+    }
+    const nextAnon = body.anonymous !== false || !nextFirst;
+    existing.text = nextText;
+    existing.firstName = nextFirst;
+    existing.displayName = nextFirst;
+    existing.location = nextLoc;
+    existing.anonymous = nextAnon;
+    existing.updatedAt = new Date().toISOString();
+    writeStore(store);
+    return send(res, 200, { ok: true, story: publicStory(existing) });
   }
 
   if (req.method === "POST" && url.pathname === "/api/wall/removals") {
