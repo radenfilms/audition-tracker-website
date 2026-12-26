@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://auditiontracker.co.uk/assets/cinematic/actor-rehearsing.webp">
     <link rel="icon" type="image/png" href="../../assets/at-logo-stars-bg.png">
     <link rel="stylesheet" href="../../assets/cinematic.css?v=20261224i">
-    <link rel="stylesheet" href="../between-auditions.css?v=20261224i">
+    <link rel="stylesheet" href="../between-auditions.css?v=20261226b">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-W10GEZ22Q7"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -52,6 +52,10 @@
             <div class="ba-actions">
                 <button class="btn btn-primary" type="button" data-surprise>Surprise me</button>
                 <a class="btn btn-ghost" href="#share">Share your story</a>
+            </div>
+            <div class="ba-my-bar" data-my-artwork-bar hidden>
+                <p>You wrote a story on this device. Open the artwork studio whenever you want to export or share it.</p>
+                <button class="btn btn-primary" type="button" data-open-my-artwork>Open my story artwork</button>
             </div>
             <p class="ba-error" data-load-error hidden>Stories could not be loaded just now.</p>
 
@@ -93,32 +97,57 @@
             </section>
 
             <section class="ba-panel" data-artwork-panel hidden>
-                <h2>Story artwork</h2>
+                <h2>Your story artwork</h2>
                 <p class="ba-note" data-artwork-note></p>
-                <div class="ba-choice" role="group" aria-label="Artwork template">
-                    <button class="btn btn-ghost" type="button" data-template="turquoise" aria-pressed="false">The Discovery</button>
-                    <button class="btn btn-ghost" type="button" data-template="folly" aria-pressed="false">The Rollercoaster</button>
-                    <button class="btn btn-ghost" type="button" data-template="gold" aria-pressed="true">The Journey</button>
-                </div>
-                <div class="ba-choice" role="group" aria-label="Artwork size">
-                    <button class="btn btn-ghost" type="button" data-size="story" aria-pressed="true">Story</button>
-                    <button class="btn btn-ghost" type="button" data-size="portrait" aria-pressed="false">Portrait</button>
-                    <button class="btn btn-ghost" type="button" data-size="square" aria-pressed="false">Square</button>
-                </div>
-                <canvas class="ba-preview-canvas" data-artwork-preview width="1080" height="1920"></canvas>
-                <div class="ba-actions">
-                    <button class="btn btn-primary" type="button" data-download-art>Download image</button>
-                    <button class="btn btn-ghost" type="button" data-share-art>Share image</button>
-                    <button class="btn btn-ghost" type="button" data-copy-link hidden>Copy story link</button>
+                <div class="ba-art-studio">
+                    <div class="ba-art-controls">
+                        <div>
+                            <p class="ba-art-label">Mood</p>
+                            <div class="ba-choice" role="group" aria-label="Artwork mood">
+                                <button class="btn btn-ghost" type="button" data-template="gold" aria-pressed="true">The Journey</button>
+                                <button class="btn btn-ghost" type="button" data-template="turquoise" aria-pressed="false">The Discovery</button>
+                                <button class="btn btn-ghost" type="button" data-template="folly" aria-pressed="false">The Rollercoaster</button>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="ba-art-label">Backdrop</p>
+                            <div class="ba-choice" role="group" aria-label="Artwork backdrop">
+                                <button class="btn btn-ghost" type="button" data-backdrop="waiting-room" aria-pressed="true">Waiting room</button>
+                                <button class="btn btn-ghost" type="button" data-backdrop="stage" aria-pressed="false">Stage light</button>
+                                <button class="btn btn-ghost" type="button" data-backdrop="golden-door" aria-pressed="false">Backstage door</button>
+                                <button class="btn btn-ghost" type="button" data-backdrop="minimal" aria-pressed="false">Minimal dark</button>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="ba-art-label">Format</p>
+                            <div class="ba-choice" role="group" aria-label="Artwork size">
+                                <button class="btn btn-ghost" type="button" data-size="story" aria-pressed="true">Story (9:16)</button>
+                                <button class="btn btn-ghost" type="button" data-size="portrait" aria-pressed="false">Portrait (4:5)</button>
+                                <button class="btn btn-ghost" type="button" data-size="square" aria-pressed="false">Square (1:1)</button>
+                            </div>
+                        </div>
+                        <label class="ba-art-toggle" data-artwork-anon-wrap hidden>
+                            <input type="checkbox" data-artwork-anon>
+                            Keep artwork credit anonymous
+                        </label>
+                        <div class="ba-actions">
+                            <button class="btn btn-primary" type="button" data-download-art>Download PNG</button>
+                            <button class="btn btn-ghost" type="button" data-share-art>Share image</button>
+                            <button class="btn btn-ghost" type="button" data-copy-link hidden>Copy story link</button>
+                        </div>
+                    </div>
+                    <div class="ba-art-preview-wrap">
+                        <canvas class="ba-preview-canvas" data-artwork-preview width="1080" height="1920"></canvas>
+                    </div>
                 </div>
             </section>
         </div>
     </main>
 
     <script src="../../assets/story-language.js?v=20261223al"></script>
-    <script src="../../assets/between-auditions-stories.js?v=20261224i"></script>
-    <script src="../../assets/story-artwork.js?v=20261224i"></script>
-    <script src="../stories.js?v=20261224i"></script>
+    <script src="../../assets/between-auditions-stories.js?v=20261226b"></script>
+    <script src="../../assets/story-artwork.js?v=20261226b"></script>
+    <script src="../stories.js?v=20261226b"></script>
     <script src="../site.js?v=20261224i"></script>
 </body>
 </html>

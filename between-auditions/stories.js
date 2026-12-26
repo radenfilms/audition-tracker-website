@@ -12,69 +12,140 @@
     node.className = kind === "error" ? "ba-error" : kind === "success" ? "ba-success" : "ba-status";
   }
 
+  function setGroupPressed(root, attr, value) {
+    root.querySelectorAll("[" + attr + "]").forEach(function (item) {
+      item.setAttribute("aria-pressed", item.getAttribute(attr) === value ? "true" : "false");
+    });
+  }
+
   function renderArtworkPanel(root, story, published) {
-    if (!root || !artwork) return;
+    if (!root || !artwork || !story) return;
     root.hidden = false;
+
     const canvas = root.querySelector("[data-artwork-preview]");
-    const state = { template: story.accent || "gold", size: "story" };
-    function paint() {
-      const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-      ready.then(function () {
-        artwork.draw(canvas, story, state);
-      });
-    }
-    root.querySelectorAll("[data-template]").forEach(function (button) {
-      button.setAttribute("aria-pressed", button.getAttribute("data-template") === state.template ? "true" : "false");
-    });
-    root.querySelectorAll("[data-template]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        state.template = button.getAttribute("data-template");
-        root.querySelectorAll("[data-template]").forEach(function (item) {
-          item.setAttribute("aria-pressed", item === button ? "true" : "false");
-        });
-        paint();
-      });
-    });
-    root.querySelectorAll("[data-size]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        state.size = button.getAttribute("data-size");
-        root.querySelectorAll("[data-size]").forEach(function (item) {
-          item.setAttribute("aria-pressed", item === button ? "true" : "false");
-        });
-        paint();
-      });
-    });
-    root.querySelector("[data-download-art]").addEventListener("click", async function () {
-      const blob = await artwork.renderBlob(story, state);
-      artwork.download(blob, "every-actor-has-a-story-" + state.template + "-" + state.size + ".png");
-      storiesApi.track("story_artwork_download", { template: state.template, size: state.size });
-    });
-    const shareBtn = root.querySelector("[data-share-art]");
-    shareBtn.addEventListener("click", async function () {
-      const blob = await artwork.renderBlob(story, state);
-      const file = new File([blob], "every-actor-has-a-story.png", { type: "image/png" });
-      storiesApi.track("share_button_click", { kind: "story_artwork" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Every Actor Has a Story", text: "A story from Between Auditions." });
-        return;
-      }
-      artwork.download(blob, file.name);
-    });
+    const anonWrap = root.querySelector("[data-artwork-anon-wrap]");
+    const anonInput = root.querySelector("[data-artwork-anon]");
     const copyBtn = root.querySelector("[data-copy-link]");
+    const note = root.querySelector("[data-artwork-note]");
+
+    const hasNamedAuthor = !!(story.displayName && !story.illustrative);
+    const defaultTemplate = artwork.TEMPLATES[story.accent] ? story.accent : "gold";
+    root._art = {
+      story: story,
+      published: !!published,
+      options: {
+        template: defaultTemplate,
+        backdrop: "waiting-room",
+        size: "story",
+        anonymous: !hasNamedAuthor || !!story.anonymous
+      }
+    };
+
+    function paint() {
+      const current = root._art;
+      if (!current) return;
+      artwork.draw(canvas, current.story, current.options);
+    }
+
+    setGroupPressed(root, "data-template", root._art.options.template);
+    setGroupPressed(root, "data-backdrop", root._art.options.backdrop);
+    setGroupPressed(root, "data-size", root._art.options.size);
+
+    if (anonWrap && anonInput) {
+      anonWrap.hidden = !hasNamedAuthor;
+      anonInput.checked = root._art.options.anonymous;
+    }
+
     if (copyBtn) {
       copyBtn.hidden = !published;
-      copyBtn.addEventListener("click", async function () {
-        await navigator.clipboard.writeText(storiesApi.storyUrl(story));
-        copyBtn.textContent = "Link copied";
-        storiesApi.track("share_button_click", { kind: "story_link" });
-      });
+      copyBtn.textContent = "Copy story link";
     }
-    const note = root.querySelector("[data-artwork-note]");
+
     if (note) {
       note.textContent = published
-        ? "This story is published. You can download the artwork or share the story link."
-        : "This story is pending review. You can download a private artwork preview. It is not public yet.";
+        ? "This is your published story. Customise the look, download the PNG, or share your story link."
+        : "Your story is pending review. You can customise and download private artwork for your own story now.";
     }
+
+    if (!root._artBound) {
+      root._artBound = true;
+
+      root.querySelectorAll("[data-template]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          root._art.options.template = button.getAttribute("data-template");
+          setGroupPressed(root, "data-template", root._art.options.template);
+          paint();
+        });
+      });
+
+      root.querySelectorAll("[data-backdrop]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          root._art.options.backdrop = button.getAttribute("data-backdrop");
+          setGroupPressed(root, "data-backdrop", root._art.options.backdrop);
+          paint();
+        });
+      });
+
+      root.querySelectorAll("[data-size]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          root._art.options.size = button.getAttribute("data-size");
+          setGroupPressed(root, "data-size", root._art.options.size);
+          paint();
+        });
+      });
+
+      if (anonInput) {
+        anonInput.addEventListener("change", function () {
+          root._art.options.anonymous = anonInput.checked;
+          paint();
+        });
+      }
+
+      const downloadBtn = root.querySelector("[data-download-art]");
+      if (downloadBtn) {
+        downloadBtn.addEventListener("click", async function () {
+          const current = root._art;
+          const blob = await artwork.renderBlob(current.story, current.options);
+          const name = "every-actor-has-a-story-" + current.options.template + "-" + current.options.size + ".png";
+          artwork.download(blob, name);
+          storiesApi.track("story_artwork_download", {
+            template: current.options.template,
+            backdrop: current.options.backdrop,
+            size: current.options.size
+          });
+        });
+      }
+
+      const shareBtn = root.querySelector("[data-share-art]");
+      if (shareBtn) {
+        shareBtn.addEventListener("click", async function () {
+          const current = root._art;
+          const blob = await artwork.renderBlob(current.story, current.options);
+          const file = new File([blob], "every-actor-has-a-story.png", { type: "image/png" });
+          storiesApi.track("share_button_click", { kind: "story_artwork" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: "Every Actor Has a Story",
+              text: "My story on Between Auditions."
+            });
+            return;
+          }
+          artwork.download(blob, file.name);
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async function () {
+          const current = root._art;
+          if (!current || !current.published) return;
+          await navigator.clipboard.writeText(storiesApi.storyUrl(current.story));
+          copyBtn.textContent = "Link copied";
+          storiesApi.track("share_button_click", { kind: "story_link" });
+        });
+      }
+    }
+
     paint();
   }
 
@@ -141,22 +212,23 @@
       setStatus(error, "");
       submitStory(payload).then(function (result) {
         const pending = {
-          id: result.id || "pending",
-          slug: result.slug || "",
+          id: (result && result.id) || ("pending-" + Date.now()),
+          slug: (result && result.slug) || "",
           text: payload.story,
           displayName: payload.anonymous ? "" : payload.firstName,
           location: payload.anonymous ? "" : payload.location,
           anonymous: payload.anonymous || !payload.firstName,
-          accent: "turquoise",
-          status: result.status || "pending"
+          accent: (result && result.story && result.story.accent) || "gold",
+          status: (result && result.status) || "pending"
         };
-        storiesApi.rememberPending(pending);
+        storiesApi.rememberAuthored(pending);
         storiesApi.track("story_submit");
         form.reset();
         form.querySelector("[name='anonymous']").checked = true;
-        setStatus(success, "Your story is pending review. It is not public yet. You can download a private artwork preview below.", "success");
-        renderArtworkPanel(document.querySelector("[data-artwork-panel]"), pending, false);
-        document.querySelector("[data-artwork-panel]").scrollIntoView({ block: "start" });
+        setStatus(success, "Your story is pending review. You can customise and download your story artwork below.", "success");
+        const panel = document.querySelector("[data-artwork-panel]");
+        renderArtworkPanel(panel, pending, pending.status === "approved");
+        if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
       }).catch(function (err) {
         setStatus(error, err.message || "Your story could not be sent. Your words are still here.", "error");
       });
@@ -191,9 +263,33 @@
       });
     }
     bindForm(document.querySelector("[data-story-form]"), config);
-    const pending = storiesApi.pendingStory();
-    if (pending && new URLSearchParams(location.search).get("preview") === "1") {
-      renderArtworkPanel(document.querySelector("[data-artwork-panel]"), pending, pending.status === "approved");
+
+    const params = new URLSearchParams(location.search);
+    const panel = document.querySelector("[data-artwork-panel]");
+    const mine = storiesApi.authoredStories();
+    const myBar = document.querySelector("[data-my-artwork-bar]");
+    if (myBar && mine.length) {
+      myBar.hidden = false;
+      const openBtn = myBar.querySelector("[data-open-my-artwork]");
+      if (openBtn) {
+        openBtn.addEventListener("click", function () {
+          const target = mine[0];
+          const liveMatch = storiesApi.findStory(config.stories, target.slug || target.id);
+          renderArtworkPanel(panel, liveMatch || target, !!liveMatch);
+          if (panel) panel.scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+      }
+    }
+
+    if (params.get("preview") === "1") {
+      const chosen = storiesApi.findAuthored(params.get("id")) || storiesApi.latestAuthored();
+      if (chosen && panel) {
+        const liveMatch = storiesApi.findStory(config.stories, chosen.slug || chosen.id);
+        renderArtworkPanel(panel, liveMatch || chosen, !!liveMatch || chosen.status === "approved");
+        window.setTimeout(function () {
+          panel.scrollIntoView({ block: "start" });
+        }, 80);
+      }
     }
   }
 
@@ -230,7 +326,16 @@
       link.querySelector("p").textContent = storiesApi.excerpt(item, 140);
       others.appendChild(link);
     });
-    renderArtworkPanel(document.querySelector("[data-artwork-panel]"), story, true);
+
+    const panel = document.querySelector("[data-artwork-panel]");
+    const ownCta = document.querySelector("[data-own-story-cta]");
+    if (storiesApi.isOwnStory(story)) {
+      if (ownCta) ownCta.hidden = true;
+      renderArtworkPanel(panel, story, true);
+    } else {
+      if (panel) panel.hidden = true;
+      if (ownCta) ownCta.hidden = false;
+    }
     storiesApi.track("story_view");
   }
 

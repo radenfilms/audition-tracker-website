@@ -1,52 +1,194 @@
 (function (root) {
   const SIZES = {
-    story: { width: 1080, height: 1920, label: "Instagram Story" },
-    portrait: { width: 1080, height: 1350, label: "Portrait post" },
-    square: { width: 1080, height: 1080, label: "Square post" }
+    story: {
+      width: 1080,
+      height: 1920,
+      label: "Instagram Story",
+      padX: 112,
+      safeTop: 230,
+      safeBottom: 255,
+      maxFont: 80,
+      minFont: 38
+    },
+    portrait: {
+      width: 1080,
+      height: 1350,
+      label: "Portrait post",
+      padX: 102,
+      safeTop: 106,
+      safeBottom: 106,
+      maxFont: 72,
+      minFont: 36
+    },
+    square: {
+      width: 1080,
+      height: 1080,
+      label: "Square post",
+      padX: 96,
+      safeTop: 92,
+      safeBottom: 92,
+      maxFont: 66,
+      minFont: 34
+    }
   };
 
   const TEMPLATES = {
+    gold: {
+      id: "gold",
+      name: "The Journey",
+      layout: "centered",
+      background: "#0B0A08",
+      backgroundEnd: "#15120C",
+      glowPrimary: "rgba(197, 164, 110, 0.34)",
+      glowSecondary: "rgba(197, 164, 110, 0.10)",
+      tint: "rgba(16, 13, 9, 0.72)",
+      accent: "#C5A46E",
+      accentSoft: "rgba(197, 164, 110, 0.32)",
+      text: "#F7F4EE",
+      dim: "#D4C8B4"
+    },
     turquoise: {
       id: "turquoise",
       name: "The Discovery",
-      background: "#080C0E",
-      glow: "rgba(29, 233, 182, 0.28)",
+      layout: "rail",
+      background: "#070C0E",
+      backgroundEnd: "#0C181C",
+      glowPrimary: "rgba(29, 233, 182, 0.28)",
+      glowSecondary: "rgba(197, 164, 110, 0.14)",
+      tint: "rgba(7, 14, 16, 0.74)",
       accent: "#1DE9B6",
-      text: "#F5F5F2",
-      dim: "#BFC9CD"
+      accentSoft: "rgba(29, 233, 182, 0.32)",
+      text: "#F4F7F6",
+      dim: "#B9C9CC"
     },
     folly: {
       id: "folly",
       name: "The Rollercoaster",
-      background: "#12080C",
-      glow: "rgba(255, 50, 99, 0.30)",
+      layout: "cinema",
+      background: "#11070B",
+      backgroundEnd: "#1C0B12",
+      glowPrimary: "rgba(255, 50, 99, 0.32)",
+      glowSecondary: "rgba(197, 164, 110, 0.16)",
+      tint: "rgba(18, 7, 11, 0.74)",
       accent: "#FF3263",
-      text: "#F5F5F2",
-      dim: "#E4C8D0"
-    },
-    gold: {
-      id: "gold",
-      name: "The Journey",
-      background: "#100E0A",
-      glow: "rgba(197, 164, 110, 0.30)",
-      accent: "#C5A46E",
-      text: "#F5F5F2",
-      dim: "#D9CBB4"
+      accentSoft: "rgba(255, 50, 99, 0.34)",
+      text: "#FAF4F6",
+      dim: "#E0C4CE"
     }
   };
 
+  const BACKDROPS = {
+    minimal: {
+      id: "minimal",
+      name: "Minimal dark",
+      story: "",
+      wide: ""
+    },
+    "waiting-room": {
+      id: "waiting-room",
+      name: "Waiting room",
+      story: "/assets/cinematic/hero-audition-waiting-room-mobile.webp",
+      wide: "/assets/cinematic/hero-audition-waiting-room.webp",
+      focalX: 0.56,
+      focalY: 0.48
+    },
+    stage: {
+      id: "stage",
+      name: "Stage light",
+      story: "/assets/cinematic/hero-actor-stage-mobile.webp",
+      wide: "/assets/cinematic/hero-actor-stage.webp",
+      focalX: 0.52,
+      focalY: 0.42
+    },
+    "golden-door": {
+      id: "golden-door",
+      name: "Backstage door",
+      story: "/assets/cinematic/closing-actor-golden-light-mobile.webp",
+      wide: "/assets/cinematic/closing-actor-golden-light.webp",
+      focalX: 0.62,
+      focalY: 0.48
+    }
+  };
+
+  const LOGO_SRC = "/assets/at-star.png";
+  const imageCache = new Map();
+  let grainPatternCanvas = null;
+
+  function loadImage(src) {
+    if (!src) return Promise.resolve(null);
+    if (imageCache.has(src)) return imageCache.get(src);
+    const promise = new Promise(function (resolve) {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+    imageCache.set(src, promise);
+    return promise;
+  }
+
+  function getGrainTile() {
+    if (grainPatternCanvas) return grainPatternCanvas;
+    const tile = document.createElement("canvas");
+    tile.width = 180;
+    tile.height = 180;
+    const gctx = tile.getContext("2d");
+    const imgData = gctx.createImageData(tile.width, tile.height);
+    const data = imgData.data;
+    let seed = 1337;
+    for (let i = 0; i < data.length; i += 4) {
+      seed = (seed * 16807) % 2147483647;
+      const v = (seed & 255);
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 16;
+    }
+    gctx.putImageData(imgData, 0, 0);
+    grainPatternCanvas = tile;
+    return tile;
+  }
+
+  function drawCoverImage(ctx, img, width, height, focalX, focalY) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    const scale = Math.max(width / iw, height / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = (width - dw) * (focalX == null ? 0.5 : focalX);
+    const dy = (height - dh) * (focalY == null ? 0.5 : focalY);
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
   function wrapText(ctx, text, maxWidth) {
-    const paragraphs = String(text || "").split(/\n+/);
+    const paragraphs = String(text || "").trim().split(/\n+/);
     const lines = [];
     paragraphs.forEach(function (paragraph, index) {
-      const words = paragraph.split(/\s+/).filter(Boolean);
+      const words = paragraph.trim().split(/\s+/).filter(Boolean);
       let line = "";
       words.forEach(function (word) {
         const next = line ? line + " " + word : word;
-        if (ctx.measureText(next).width <= maxWidth) line = next;
-        else {
+        if (ctx.measureText(next).width <= maxWidth) {
+          line = next;
+        } else {
           if (line) lines.push(line);
-          line = word;
+          if (ctx.measureText(word).width <= maxWidth) {
+            line = word;
+          } else {
+            let chunk = "";
+            for (let i = 0; i < word.length; i += 1) {
+              const cand = chunk + word[i];
+              if (ctx.measureText(cand).width > maxWidth && chunk) {
+                lines.push(chunk);
+                chunk = word[i];
+              } else {
+                chunk = cand;
+              }
+            }
+            line = chunk;
+          }
         }
       });
       if (line) lines.push(line);
@@ -55,78 +197,300 @@
     return lines;
   }
 
-  function readableExcerpt(story, sizeKey) {
-    const full = String(story.text || "").trim();
-    const limits = { story: 420, portrait: 320, square: 220 };
-    const limit = limits[sizeKey] || 280;
-    if (full.length <= limit) return { text: full, truncated: false };
-    const preferred = String(story.excerpt || "").trim();
-    if (preferred && preferred.length <= limit) {
-      return { text: preferred + "…", truncated: true };
+  function fitStoryLines(ctx, rawText, maxWidth, availableHeight, size) {
+    const text = String(rawText || "").trim();
+    const step = 2;
+
+    for (let fontSize = size.maxFont; fontSize >= size.minFont; fontSize -= step) {
+      ctx.font = "500 " + fontSize + "px Fraunces, Georgia, serif";
+      const lines = wrapText(ctx, text, maxWidth);
+      const lineHeight = fontSize * 1.3;
+      const totalH = lines.length * lineHeight;
+      if (totalH <= availableHeight) {
+        return { fontSize: fontSize, lineHeight: lineHeight, lines: lines, truncated: false };
+      }
     }
-    const cut = full.slice(0, limit);
-    const sentence = cut.lastIndexOf(". ");
-    const space = cut.lastIndexOf(" ");
-    const stop = sentence > 48 ? sentence + 1 : space;
-    const text = (stop > 48 ? cut.slice(0, stop) : cut).trim();
-    return { text: text + "…", truncated: true };
+
+    const minSize = size.minFont;
+    const lineHeight = minSize * 1.3;
+    ctx.font = "500 " + minSize + "px Fraunces, Georgia, serif";
+    const reserveNote = 56;
+    const maxLines = Math.max(3, Math.floor((availableHeight - reserveNote) / lineHeight));
+    const allLines = wrapText(ctx, text, maxWidth);
+    if (allLines.length <= maxLines) {
+      return { fontSize: minSize, lineHeight: lineHeight, lines: allLines, truncated: false };
+    }
+    const clipped = allLines.slice(0, maxLines);
+    while (clipped.length > 1 && clipped[clipped.length - 1] === "") clipped.pop();
+    let last = clipped[clipped.length - 1].replace(/[.,;:!?—-\s]+$/, "");
+    while (last.length > 8 && ctx.measureText(last + "…").width > maxWidth) {
+      const cut = last.lastIndexOf(" ");
+      last = cut > 4 ? last.slice(0, cut) : last.slice(0, -2);
+    }
+    clipped[clipped.length - 1] = last + "…";
+    return { fontSize: minSize, lineHeight: lineHeight, lines: clipped, truncated: true };
   }
 
-  function draw(canvas, story, options) {
-    const size = SIZES[options.size] || SIZES.story;
-    const theme = TEMPLATES[options.template] || TEMPLATES.gold;
+  function formatAttribution(story, options) {
+    if (story.illustrative) return "Illustrative story";
+    const forceAnon = !!(options && options.anonymous);
+    if (forceAnon || story.anonymous || !story.displayName) return "Anonymous Actor";
+    return story.location ? story.displayName + " · " + story.location : story.displayName;
+  }
+
+  function drawBackdrop(ctx, size, theme, backdropImg, backdropDef) {
+    const w = size.width;
+    const h = size.height;
+
+    const baseGrad = ctx.createLinearGradient(0, 0, w * 0.25, h);
+    baseGrad.addColorStop(0, theme.background);
+    baseGrad.addColorStop(1, theme.backgroundEnd);
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    if (backdropImg) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      drawCoverImage(ctx, backdropImg, w, h, backdropDef.focalX, backdropDef.focalY);
+      ctx.restore();
+
+      ctx.fillStyle = theme.tint;
+      ctx.fillRect(0, 0, w, h);
+
+      const vignette = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+      vignette.addColorStop(0, "rgba(8, 12, 14, 0.24)");
+      vignette.addColorStop(0.65, "rgba(8, 12, 14, 0.56)");
+      vignette.addColorStop(1, "rgba(6, 9, 11, 0.88)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    if (theme.layout === "centered") {
+      const cone = ctx.createRadialGradient(w * 0.5, size.safeTop * 0.4, 30, w * 0.5, h * 0.32, w * 0.85);
+      cone.addColorStop(0, theme.glowPrimary);
+      cone.addColorStop(0.55, theme.glowSecondary);
+      cone.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = cone;
+      ctx.fillRect(0, 0, w, h);
+    } else if (theme.layout === "rail") {
+      const g1 = ctx.createRadialGradient(w * 0.82, h * 0.18, 30, w * 0.75, h * 0.22, w * 0.78);
+      g1.addColorStop(0, theme.glowPrimary);
+      g1.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, w, h);
+
+      const g2 = ctx.createRadialGradient(w * 0.14, h * 0.84, 20, w * 0.18, h * 0.82, w * 0.6);
+      g2.addColorStop(0, theme.glowSecondary);
+      g2.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const diag = ctx.createLinearGradient(0, 0, w, h);
+      diag.addColorStop(0, theme.glowPrimary);
+      diag.addColorStop(0.45, "rgba(0, 0, 0, 0)");
+      diag.addColorStop(1, theme.glowSecondary);
+      ctx.fillStyle = diag;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const pattern = ctx.createPattern(getGrainTile(), "repeat");
+    if (pattern) {
+      ctx.save();
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
+  function drawFrameChrome(ctx, size, theme) {
+    const w = size.width;
+    const h = size.height;
+    const padX = size.padX;
+
+    if (theme.layout === "centered") {
+      const insetX = Math.round(padX * 0.56);
+      const insetTop = Math.max(46, size.safeTop - 52);
+      const insetBottom = Math.max(46, size.safeBottom - 52);
+      ctx.strokeStyle = theme.accentSoft;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(insetX, insetTop, w - insetX * 2, h - insetTop - insetBottom);
+    } else if (theme.layout === "cinema") {
+      ctx.fillStyle = theme.accentSoft;
+      ctx.fillRect(padX, size.safeTop - 22, w - padX * 2, 2);
+      ctx.fillRect(padX, h - size.safeBottom + 22, w - padX * 2, 2);
+    }
+  }
+
+  function drawFooter(ctx, size, theme, author, logoImg) {
+    const w = size.width;
+    const h = size.height;
+    const padX = size.padX;
+    const footerBottom = h - size.safeBottom;
+    const centered = theme.layout === "centered";
+
+    if (centered) {
+      ctx.fillStyle = theme.accentSoft;
+      ctx.fillRect(w / 2 - 44, footerBottom - 168, 88, 2);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = theme.accent;
+      ctx.font = "600 30px Outfit, sans-serif";
+      ctx.fillText(author, w / 2, footerBottom - 114);
+
+      const lockupY = footerBottom - 36;
+      ctx.font = "500 24px Outfit, sans-serif";
+      const label = "Between Auditions  ·  auditiontracker.co.uk";
+      if (logoImg) {
+        const logoH = 44;
+        const logoW = Math.round((logoImg.naturalWidth / Math.max(logoImg.naturalHeight, 1)) * logoH);
+        const textW = ctx.measureText(label).width;
+        const totalW = logoW + 18 + textW;
+        const startX = (w - totalW) / 2;
+        ctx.drawImage(logoImg, startX, lockupY - logoH * 0.72, logoW, logoH);
+        ctx.textAlign = "left";
+        ctx.fillStyle = theme.dim;
+        ctx.fillText(label, startX + logoW + 18, lockupY);
+      } else {
+        ctx.fillStyle = theme.dim;
+        ctx.fillText(label, w / 2, lockupY);
+      }
+      ctx.textAlign = "left";
+      return;
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = theme.accent;
+    ctx.font = "600 30px Outfit, sans-serif";
+    ctx.fillText(author, padX, footerBottom - 102);
+
+    ctx.fillStyle = theme.accentSoft;
+    ctx.fillRect(padX, footerBottom - 76, w - padX * 2, 1.5);
+
+    const brandY = footerBottom - 26;
+    let textX = padX;
+    if (logoImg) {
+      const logoH = 48;
+      const logoW = Math.round((logoImg.naturalWidth / Math.max(logoImg.naturalHeight, 1)) * logoH);
+      ctx.drawImage(logoImg, padX, brandY - logoH * 0.74, logoW, logoH);
+      textX = padX + logoW + 18;
+    }
+    ctx.fillStyle = theme.text;
+    ctx.font = "600 24px Outfit, sans-serif";
+    ctx.fillText("Audition Tracker", textX, brandY - 12);
+
+    ctx.fillStyle = theme.dim;
+    ctx.font = "400 21px Outfit, sans-serif";
+    ctx.fillText("Between Auditions · auditiontracker.co.uk", textX, brandY + 18);
+  }
+
+  async function draw(canvas, story, options) {
+    const opts = options || {};
+    const sizeKey = SIZES[opts.size] ? opts.size : "story";
+    const size = SIZES[sizeKey];
+    const theme = TEMPLATES[opts.template] || TEMPLATES.gold;
+    const backdropDef = BACKDROPS[opts.backdrop] || BACKDROPS.minimal;
+    const backdropSrc = sizeKey === "story" ? backdropDef.story : backdropDef.wide;
+
+    const loaded = await Promise.all([
+      document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(),
+      loadImage(backdropSrc),
+      loadImage(LOGO_SRC)
+    ]);
+    const backdropImg = loaded[1];
+    const logoImg = loaded[2];
+
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext("2d");
-    const excerpt = readableExcerpt(story, options.size);
-    const pad = size.width * 0.1;
-    const maxWidth = size.width - pad * 2;
 
-    ctx.fillStyle = theme.background;
-    ctx.fillRect(0, 0, size.width, size.height);
+    drawBackdrop(ctx, size, theme, backdropImg, backdropDef);
+    drawFrameChrome(ctx, size, theme);
 
-    const glow = ctx.createRadialGradient(size.width * 0.78, size.height * 0.16, 40, size.width * 0.7, size.height * 0.2, size.width * 0.7);
-    glow.addColorStop(0, theme.glow);
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, size.width, size.height);
+    const w = size.width;
+    const h = size.height;
+    const padX = size.padX;
+    const centered = theme.layout === "centered";
+    const hasRail = theme.layout === "rail";
 
-    ctx.fillStyle = theme.accent;
-    ctx.fillRect(pad, pad, 84, 4);
+    // Header
+    ctx.save();
+    ctx.textBaseline = "alphabetic";
+    if (centered) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(w / 2 - 36, size.safeTop, 72, 4);
+      ctx.font = "600 24px Outfit, sans-serif";
+      ctx.fillText("EVERY ACTOR HAS A STORY", w / 2, size.safeTop + 50);
+    } else {
+      ctx.textAlign = "left";
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(padX, size.safeTop, 76, 4);
+      ctx.font = "600 24px Outfit, sans-serif";
+      ctx.fillText("BETWEEN AUDITIONS  ·  EVERY ACTOR HAS A STORY", padX, size.safeTop + 48);
+    }
+    ctx.restore();
 
-    ctx.fillStyle = theme.accent;
-    ctx.font = "600 28px Outfit, sans-serif";
-    ctx.fillText("EVERY ACTOR HAS A STORY", pad, pad + 64);
+    // Story text area bounded strictly between header and footer safe zones
+    const textLeft = hasRail ? padX + 38 : padX;
+    const textMaxW = hasRail ? (w - padX * 2 - 38) : (w - padX * 2);
+    const contentTop = size.safeTop + (hasRail ? 115 : 150);
+    const footerTop = h - size.safeBottom - 195;
+    const availableH = Math.max(240, footerTop - contentTop);
 
-    const bodySize = options.size === "square" ? 48 : options.size === "portrait" ? 52 : 56;
+    const fit = fitStoryLines(ctx, story.text, textMaxW, availableH, size);
+    const blockH = fit.lines.length * fit.lineHeight + (fit.truncated ? 52 : 0);
+    const startY = contentTop + Math.max(0, (availableH - blockH) / 2) + fit.fontSize * 0.85;
+
+    // Decorative quote mark or rail accent
+    ctx.save();
+    if (hasRail) {
+      const railTop = startY - fit.fontSize * 0.85;
+      const railH = Math.max(90, fit.lines.length * fit.lineHeight - fit.fontSize * 0.15);
+      const railGrad = ctx.createLinearGradient(0, railTop, 0, railTop + railH);
+      railGrad.addColorStop(0, theme.accent);
+      railGrad.addColorStop(1, theme.accentSoft);
+      ctx.fillStyle = railGrad;
+      ctx.fillRect(padX, railTop, 5, railH);
+    } else {
+      const firstLineTop = startY - fit.fontSize * 0.85;
+      const quoteClearance = firstLineTop - (size.safeTop + 68);
+      if (quoteClearance >= 72) {
+        const quoteSize = Math.min(148, Math.max(96, Math.round(quoteClearance * 1.15)));
+        ctx.fillStyle = theme.accentSoft;
+        ctx.font = "600 " + quoteSize + "px Fraunces, Georgia, serif";
+        ctx.textAlign = centered ? "center" : "left";
+        const quoteY = Math.max(size.safeTop + 72 + quoteSize * 0.72, firstLineTop + quoteSize * 0.22);
+        ctx.fillText("“", centered ? w / 2 : padX - 6, quoteY);
+      }
+    }
+    ctx.restore();
+
+    // Story text
+    ctx.save();
     ctx.fillStyle = theme.text;
-    ctx.font = "500 " + bodySize + "px Fraunces, Georgia, serif";
-    const lines = wrapText(ctx, excerpt.text, maxWidth);
-    const lineHeight = bodySize * 1.28;
-    const blockHeight = lines.length * lineHeight;
-    let y = Math.max(pad + 160, (size.height - blockHeight) / 2 - 20);
-    lines.forEach(function (line) {
-      ctx.fillText(line, pad, y);
-      y += lineHeight;
+    ctx.font = "500 " + fit.fontSize + "px Fraunces, Georgia, serif";
+    ctx.textAlign = centered ? "center" : "left";
+    ctx.shadowColor = "rgba(5, 8, 10, 0.72)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 4;
+
+    let y = startY;
+    const drawX = centered ? w / 2 : textLeft;
+    fit.lines.forEach(function (line) {
+      if (line) ctx.fillText(line, drawX, y);
+      y += fit.lineHeight;
     });
 
-    if (excerpt.truncated) {
+    if (fit.truncated) {
+      ctx.shadowBlur = 0;
       ctx.fillStyle = theme.dim;
-      ctx.font = "500 28px Outfit, sans-serif";
-      ctx.fillText("Read the full story on Audition Tracker", pad, y + 28);
+      ctx.font = "500 24px Outfit, sans-serif";
+      ctx.fillText("Read the full story on Between Auditions", drawX, y + 22);
     }
+    ctx.restore();
 
-    const author = story.illustrative
-      ? "Illustrative story"
-      : (story.anonymous || !story.displayName ? "Anonymous Actor" : story.displayName);
-    ctx.fillStyle = theme.accent;
-    ctx.font = "600 30px Outfit, sans-serif";
-    ctx.fillText(author, pad, size.height - pad - 78);
-
-    ctx.fillStyle = theme.dim;
-    ctx.font = "500 24px Outfit, sans-serif";
-    ctx.fillText("Audition Tracker", pad, size.height - pad - 36);
-    ctx.fillText("auditiontracker.co.uk", pad, size.height - pad);
+    const author = formatAttribution(story, opts);
+    drawFooter(ctx, size, theme, author, logoImg);
   }
 
   function toBlob(canvas) {
@@ -150,15 +514,15 @@
   }
 
   async function renderBlob(story, options) {
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const canvas = document.createElement("canvas");
-    draw(canvas, story, options);
+    await draw(canvas, story, options);
     return toBlob(canvas);
   }
 
   root.ATArtwork = {
     SIZES: SIZES,
     TEMPLATES: TEMPLATES,
+    BACKDROPS: BACKDROPS,
     draw: draw,
     renderBlob: renderBlob,
     download: download

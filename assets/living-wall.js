@@ -580,12 +580,16 @@
     reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
     reader.querySelector("[data-wall-reader-text]").textContent = story.text;
     const shareLink = reader.querySelector("[data-wall-reader-share]");
-    if (story.status === "pending") {
-      shareLink.href = "/between-auditions/stories/?preview=1";
-      shareLink.textContent = "Preview story artwork";
+    const isOwn = !!(story.personal || (window.ATStories && window.ATStories.isOwnStory(story)));
+    if (isOwn && story.status === "pending") {
+      shareLink.href = "/between-auditions/stories/?preview=1&id=" + encodeURIComponent(story.id);
+      shareLink.textContent = "Create story artwork";
+    } else if (isOwn) {
+      shareLink.href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
+      shareLink.textContent = "Open & create artwork";
     } else {
       shareLink.href = "/between-auditions/stories/" + encodeURIComponent(story.slug || story.id) + "/";
-      shareLink.textContent = "Open story page";
+      shareLink.textContent = "Read story";
     }
     if (typeof reader.showModal === "function") reader.showModal();
     else reader.setAttribute("open", "");
@@ -731,7 +735,10 @@
       thanks.hidden = false;
       const personal = publishedFrom(payload, result);
       if (personal.status === "approved") rememberPublished(personal);
-      if (window.ATStories) window.ATStories.rememberPending(personal);
+      if (window.ATStories) {
+        if (typeof window.ATStories.rememberAuthored === "function") window.ATStories.rememberAuthored(personal);
+        else window.ATStories.rememberPending(personal);
+      }
       draft.hidden = true;
       input.value = "";
       sessionStorage.removeItem(DRAFT_KEY);
