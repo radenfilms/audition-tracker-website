@@ -168,20 +168,89 @@
 .btn[hidden],
 [data-week][hidden],
 [data-artwork-panel][hidden],
+[data-own-story-cta][hidden],
+[data-my-artwork-bar][hidden],
+[data-artwork-anon-wrap][hidden],
 [data-story-article][hidden],
 [data-story-missing][hidden],
 [data-story-location][hidden] {
   display: none !important;
 }
 
-.ba-choice { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
-.ba-choice button[aria-pressed="true"] { border-color: var(--turquoise); color: var(--turquoise); }
+.ba-choice { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.45rem; }
+.ba-choice button[aria-pressed="true"] {
+  border-color: var(--turquoise);
+  color: var(--turquoise);
+  background: rgba(29, 233, 182, 0.08);
+}
 
+.ba-art-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: 1.8rem;
+  align-items: start;
+  margin-top: 1.2rem;
+}
+.ba-art-controls {
+  display: grid;
+  gap: 1.1rem;
+}
+.ba-art-label {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ba-art-toggle {
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.25rem !important;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+.ba-art-toggle input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--turquoise);
+}
+.ba-art-preview-wrap {
+  display: flex;
+  justify-content: center;
+}
 .ba-preview-canvas {
-  width: min(100%, 24rem);
+  width: min(100%, 22rem);
   height: auto;
-  margin-top: 1rem;
+  display: block;
   background: #080c0e;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.ba-own-cta h2 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.ba-own-cta p {
+  max-width: 38rem;
+  margin: 0.6rem 0 0;
+}
+.ba-my-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: rgba(29, 233, 182, 0.06);
+  border: 1px solid rgba(29, 233, 182, 0.28);
+}
+.ba-my-bar p {
+  margin: 0;
+  color: var(--text);
 }
 
 .ba-note, .ba-status { color: var(--text-dim); }
@@ -225,7 +294,7 @@
 .site-footer a { margin-right: 0.8rem; }
 
 @media (max-width: 900px) {
-  .ba-week, .ba-experience, .ba-preview-grid, .ba-story-list a { grid-template-columns: 1fr; }
+  .ba-week, .ba-experience, .ba-preview-grid, .ba-story-list a, .ba-art-studio { grid-template-columns: 1fr; }
   .ba-hero { min-height: auto; padding-top: 4rem; }
   .ba-frames figure:first-child { min-height: 16rem; }
 }

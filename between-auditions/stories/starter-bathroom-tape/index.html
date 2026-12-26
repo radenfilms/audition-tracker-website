@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://auditiontracker.co.uk/assets/og-share.jpg">
     <link rel="icon" type="image/png" href="/assets/at-logo-stars-bg.png">
     <link rel="stylesheet" href="/assets/cinematic.css?v=20261224i">
-    <link rel="stylesheet" href="/between-auditions/between-auditions.css?v=20261224i">
+    <link rel="stylesheet" href="/between-auditions/between-auditions.css?v=20261226b">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-W10GEZ22Q7"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -60,24 +60,58 @@
                     <a class="btn btn-ghost" href="/between-auditions/stories/#share">Share another story</a>
                     <a class="btn btn-ghost" href="/stories/remove.html">Request removal</a>
                 </div>
-                <section class="ba-panel" data-artwork-panel hidden>
-                    <h2>Story artwork</h2>
-                    <p class="ba-note" data-artwork-note></p>
-                    <div class="ba-choice" role="group" aria-label="Artwork template">
-                        <button class="btn btn-ghost" type="button" data-template="turquoise" aria-pressed="false">The Discovery</button>
-                        <button class="btn btn-ghost" type="button" data-template="folly" aria-pressed="false">The Rollercoaster</button>
-                        <button class="btn btn-ghost" type="button" data-template="gold" aria-pressed="true">The Journey</button>
-                    </div>
-                    <div class="ba-choice" role="group" aria-label="Artwork size">
-                        <button class="btn btn-ghost" type="button" data-size="story" aria-pressed="true">Story</button>
-                        <button class="btn btn-ghost" type="button" data-size="portrait" aria-pressed="false">Portrait</button>
-                        <button class="btn btn-ghost" type="button" data-size="square" aria-pressed="false">Square</button>
-                    </div>
-                    <canvas class="ba-preview-canvas" data-artwork-preview width="1080" height="1920"></canvas>
+                <section class="ba-panel ba-own-cta" data-own-story-cta hidden>
+                    <p class="ba-kicker">Your turn</p>
+                    <h2>Every actor has a story.</h2>
+                    <p class="ba-note">Story artwork and sharing are reserved for the actor who wrote the story. Write your own to create custom artwork for Instagram or TikTok.</p>
                     <div class="ba-actions">
-                        <button class="btn btn-primary" type="button" data-download-art>Download image</button>
-                        <button class="btn btn-ghost" type="button" data-share-art>Share image</button>
-                        <button class="btn btn-ghost" type="button" data-copy-link>Copy story link</button>
+                        <a class="btn btn-primary" href="/between-auditions/stories/#share">Write your story</a>
+                        <a class="btn btn-ghost" href="/between-auditions/stories/">Browse more stories</a>
+                    </div>
+                </section>
+                <section class="ba-panel" data-artwork-panel hidden>
+                    <h2>Your story artwork</h2>
+                    <p class="ba-note" data-artwork-note></p>
+                    <div class="ba-art-studio">
+                        <div class="ba-art-controls">
+                            <div>
+                                <p class="ba-art-label">Mood</p>
+                                <div class="ba-choice" role="group" aria-label="Artwork mood">
+                                    <button class="btn btn-ghost" type="button" data-template="gold" aria-pressed="true">The Journey</button>
+                                    <button class="btn btn-ghost" type="button" data-template="turquoise" aria-pressed="false">The Discovery</button>
+                                    <button class="btn btn-ghost" type="button" data-template="folly" aria-pressed="false">The Rollercoaster</button>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="ba-art-label">Backdrop</p>
+                                <div class="ba-choice" role="group" aria-label="Artwork backdrop">
+                                    <button class="btn btn-ghost" type="button" data-backdrop="waiting-room" aria-pressed="true">Waiting room</button>
+                                    <button class="btn btn-ghost" type="button" data-backdrop="stage" aria-pressed="false">Stage light</button>
+                                    <button class="btn btn-ghost" type="button" data-backdrop="golden-door" aria-pressed="false">Backstage door</button>
+                                    <button class="btn btn-ghost" type="button" data-backdrop="minimal" aria-pressed="false">Minimal dark</button>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="ba-art-label">Format</p>
+                                <div class="ba-choice" role="group" aria-label="Artwork size">
+                                    <button class="btn btn-ghost" type="button" data-size="story" aria-pressed="true">Story (9:16)</button>
+                                    <button class="btn btn-ghost" type="button" data-size="portrait" aria-pressed="false">Portrait (4:5)</button>
+                                    <button class="btn btn-ghost" type="button" data-size="square" aria-pressed="false">Square (1:1)</button>
+                                </div>
+                            </div>
+                            <label class="ba-art-toggle" data-artwork-anon-wrap hidden>
+                                <input type="checkbox" data-artwork-anon>
+                                Keep artwork credit anonymous
+                            </label>
+                            <div class="ba-actions">
+                                <button class="btn btn-primary" type="button" data-download-art>Download PNG</button>
+                                <button class="btn btn-ghost" type="button" data-share-art>Share image</button>
+                                <button class="btn btn-ghost" type="button" data-copy-link>Copy story link</button>
+                            </div>
+                        </div>
+                        <div class="ba-art-preview-wrap">
+                            <canvas class="ba-preview-canvas" data-artwork-preview width="1080" height="1920"></canvas>
+                        </div>
                     </div>
                 </section>
                 <section class="ba-section">
@@ -88,9 +122,9 @@
         </article>
     </main>
 
-    <script src="/assets/between-auditions-stories.js?v=20261224i"></script>
-    <script src="/assets/story-artwork.js?v=20261224i"></script>
-    <script src="/between-auditions/stories.js?v=20261224i"></script>
+    <script src="/assets/between-auditions-stories.js?v=20261226b"></script>
+    <script src="/assets/story-artwork.js?v=20261226c"></script>
+    <script src="/between-auditions/stories.js?v=20261226b"></script>
     <script src="/between-auditions/site.js?v=20261224i"></script>
 </body>
 </html>

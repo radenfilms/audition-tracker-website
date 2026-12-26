@@ -1,5 +1,6 @@
 (function (root) {
   const PENDING_KEY = "at-pending-story";
+  const AUTHORED_KEY = "at-authored-stories";
 
   function track(name, params) {
     if (typeof root.gtag === "function") root.gtag("event", name, params || {});
@@ -51,8 +52,69 @@
     catch (err) { return []; }
   }
 
+  function authoredStories() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(AUTHORED_KEY) || "[]");
+      if (Array.isArray(stored) && stored.length) return stored;
+    } catch (err) {}
+    const pending = pendingStory();
+    return pending && pending.text ? [pending] : [];
+  }
+
+  function rememberAuthored(story) {
+    if (!story || !story.text) return;
+    const record = {
+      id: story.id || ("authored-" + Date.now()),
+      slug: story.slug || "",
+      text: story.text,
+      displayName: story.displayName || "",
+      location: story.location || "",
+      anonymous: !!story.anonymous,
+      accent: story.accent || "gold",
+      status: story.status || "pending",
+      submittedAt: story.submittedAt || new Date().toISOString(),
+      illustrative: false,
+      personal: true
+    };
+    try {
+      const list = authoredStories().filter(function (item) {
+        if (record.id && item.id === record.id) return false;
+        if (record.slug && item.slug && item.slug === record.slug) return false;
+        return true;
+      });
+      list.unshift(record);
+      localStorage.setItem(AUTHORED_KEY, JSON.stringify(list.slice(0, 30)));
+    } catch (err) {}
+    rememberPending(record);
+  }
+
+  function latestAuthored() {
+    const list = authoredStories();
+    return list.length ? list[0] : null;
+  }
+
+  function findAuthored(idOrSlug) {
+    if (!idOrSlug) return latestAuthored();
+    const needle = decodeURIComponent(String(idOrSlug)).replace(/\/$/, "");
+    return authoredStories().find(function (item) {
+      return item.id === needle || (item.slug && item.slug === needle);
+    }) || null;
+  }
+
+  function isOwnStory(story) {
+    if (!story || story.illustrative) return false;
+    if (story.personal) return true;
+    const mine = authoredStories();
+    return mine.some(function (item) {
+      if (story.id && item.id && item.id === story.id) return true;
+      if (story.slug && item.slug && item.slug === story.slug) return true;
+      return false;
+    });
+  }
+
   function rememberPending(story) {
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify(story));
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(story)); }
+    catch (err) {}
   }
 
   function pendingStory() {
@@ -112,6 +174,11 @@
     storyUrl: storyUrl,
     excerpt: excerpt,
     localPublished: localPublished,
+    authoredStories: authoredStories,
+    rememberAuthored: rememberAuthored,
+    latestAuthored: latestAuthored,
+    findAuthored: findAuthored,
+    isOwnStory: isOwnStory,
     rememberPending: rememberPending,
     pendingStory: pendingStory,
     loadStories: loadStories,
