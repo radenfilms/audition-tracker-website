@@ -20,30 +20,38 @@ window.AT_HOME_ASSETS = {
     {
       id: "self-tape",
       src: "assets/cinematic/actress-self-tape.webp",
+      desktop: "assets/cinematic/work-self-tape-desktop.webp?v=20261227g",
       alt: "An actress recording a late-night self-tape at home",
       line: "The late-night self-tapes.",
-      focal: "68% 42%"
+      focal: "68% 42%",
+      desktopFocal: "50% 50%"
     },
     {
       id: "waiting",
       src: "assets/cinematic/actor-audition-waiting.webp",
+      desktop: "assets/cinematic/work-waiting-desktop.webp?v=20261227g",
       alt: "An actor waiting outside an audition room with sides",
       line: "The waiting.",
-      focal: "28% 45%"
+      focal: "28% 45%",
+      desktopFocal: "50% 50%"
     },
     {
       id: "outcome",
       src: "assets/cinematic/actress-waiting-for-outcome.webp",
+      desktop: "assets/cinematic/work-uncertainty-desktop.webp?v=20261227g",
       alt: "An actress checking her phone beside a rain-streaked window",
       line: "The uncertainty.",
-      focal: "72% 40%"
+      focal: "72% 40%",
+      desktopFocal: "50% 50%"
     },
     {
       id: "courage",
       src: "assets/cinematic/actor-quiet-determination.webp",
+      desktop: "assets/cinematic/work-determination-desktop.webp?v=20261227g",
       alt: "An actor walking towards an audition with a script under his arm",
       line: "The courage to keep putting yourself out there.",
-      focal: "62% 40%"
+      focal: "62% 40%",
+      desktopFocal: "44% 58%"
     }
   ],
   clarity: {

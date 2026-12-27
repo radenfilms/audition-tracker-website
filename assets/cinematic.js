@@ -52,6 +52,27 @@
         image.style.objectPosition = assets.closing.focal;
       }
     }
+
+    function syncWorkPictures() {
+      if (!Array.isArray(assets.work)) return;
+      document.querySelectorAll("[data-work-picture]").forEach(function (picture) {
+        const index = Number(picture.getAttribute("data-work-picture"));
+        const item = assets.work[index];
+        if (!item) return;
+        const mobile = picture.querySelector("source");
+        const image = picture.querySelector("img");
+        if (mobile && item.src) mobile.srcset = item.src;
+        if (image) {
+          image.src = item.desktop || item.src;
+          if (item.alt) image.alt = item.alt;
+          image.style.objectPosition = (desktopMq.matches && item.desktopFocal) ? item.desktopFocal : (item.focal || "50% 50%");
+        }
+      });
+    }
+    syncWorkPictures();
+    if (typeof desktopMq.addEventListener === "function") {
+      desktopMq.addEventListener("change", syncWorkPictures);
+    }
   }
 
   function setupNav() {
@@ -372,13 +393,22 @@
     const work = document.querySelector(".work-pin");
     const slides = gsap.utils.toArray(".work-slide");
     if (work && slides.length) {
+      function workSlideUsesDesktopText(slide) {
+        return desktopMq.matches && slide.classList.contains("has-desktop-text");
+      }
+
       work.classList.add("work-motion");
       slides.forEach(function (slide, index) {
         const image = slide.querySelector("img");
         const caption = slide.querySelector(".work-line");
+        const desktopText = workSlideUsesDesktopText(slide);
+        const startScale = desktopText ? 1.04 : 1.16;
         gsap.set(slide, { opacity: index === 0 ? 1 : 0 });
-        if (caption) gsap.set(caption, { opacity: index === 0 ? 1 : 0 });
-        if (image) gsap.set(image, { scale: 1.16, transformOrigin: "50% 45%" });
+        if (caption) {
+          if (desktopText) gsap.set(caption, { opacity: 0 });
+          else gsap.set(caption, { opacity: index === 0 ? 1 : 0 });
+        }
+        if (image) gsap.set(image, { scale: startScale, transformOrigin: "50% 45%" });
       });
 
       const hold = 0.56;
@@ -404,17 +434,25 @@
 
       slides.forEach(function (slide, index) {
         const image = slide.querySelector("img");
+        const desktopText = workSlideUsesDesktopText(slide);
+        const startScale = desktopText ? 1.04 : 1.16;
+        const endScale = desktopText ? 1.0 : 1.06;
         const at = index * (hold + dissolve);
         if (image) {
-          timeline.fromTo(image, { scale: 1.16 }, { scale: 1.06, duration: hold + dissolve }, at);
+          timeline.fromTo(image, { scale: startScale }, { scale: endScale, duration: hold + dissolve }, at);
         }
         if (index === 0) return;
         const caption = slide.querySelector(".work-line");
         const previousCaption = slides[index - 1].querySelector(".work-line");
+        const previousDesktopText = workSlideUsesDesktopText(slides[index - 1]);
         timeline.fromTo(slide, { opacity: 0 }, { opacity: 1, duration: dissolve }, at);
         timeline.to(slides[index - 1], { opacity: 0, duration: dissolve }, at);
-        if (previousCaption) timeline.to(previousCaption, { opacity: 0, duration: dissolve * 0.4 }, at);
-        if (caption) timeline.fromTo(caption, { opacity: 0 }, { opacity: 1, duration: dissolve * 0.4 }, at + dissolve * 0.6);
+        if (previousCaption && !previousDesktopText) {
+          timeline.to(previousCaption, { opacity: 0, duration: dissolve * 0.4 }, at);
+        }
+        if (caption && !desktopText) {
+          timeline.fromTo(caption, { opacity: 0 }, { opacity: 1, duration: dissolve * 0.4 }, at + dissolve * 0.6);
+        }
       });
     }
 
