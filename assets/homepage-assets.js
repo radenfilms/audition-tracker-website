@@ -101,6 +101,38 @@ window.AT_HOME_ASSETS = {
       description: "A short film about treating the work as a craft, even on the days nobody is watching.",
       poster: "assets/cinematic/stories/the-professional.webp",
       audio: "assets/cinematic/stories/the-professional.mp3?v=20261223c",
+      scenes: [
+        {
+          at: 0,
+          src: "assets/cinematic/stories/the-professional/01-backstage.webp?v=20261227e",
+          alt: "An actor standing backstage in warm golden stage light holding worn script pages"
+        },
+        {
+          at: 7.6,
+          src: "assets/cinematic/stories/the-professional/02-self-tape.webp?v=20261227e",
+          alt: "The actor recording a late-evening self-tape audition at home under a warm studio lamp"
+        },
+        {
+          at: 14.0,
+          src: "assets/cinematic/stories/the-professional/03-dinner.webp?v=20261227e",
+          alt: "The actor quietly reflecting at a candlelit dinner table while friends celebrate business achievements"
+        },
+        {
+          at: 27.2,
+          src: "assets/cinematic/stories/the-professional/04-questioning.webp?v=20261227e",
+          alt: "The actor sitting alone at his desk late at night beside a rain-streaked window, questioning his career progress"
+        },
+        {
+          at: 37.2,
+          src: "assets/cinematic/stories/the-professional/05-clarity.webp?v=20261227e",
+          alt: "The actor leaning forward at a tidy desk as a soft turquoise glow from Audition Tracker lights his face"
+        },
+        {
+          at: 45.0,
+          src: "assets/cinematic/stories/the-professional/06-confidence.webp?v=20261227e",
+          alt: "The actor walking down a golden morning street outside a theatre with quiet confidence and a script under his arm"
+        }
+      ],
       video: null,
       status: "audio"
     },

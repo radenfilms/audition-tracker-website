@@ -107,13 +107,105 @@
     const title = modal.querySelector("[data-story-title]");
     const copy = modal.querySelector("[data-story-copy]");
     const poster = modal.querySelector("[data-story-poster]");
+    const stage = modal.querySelector("[data-story-stage]");
     const posterButton = modal.querySelector("[data-story-poster-button]");
     const note = modal.querySelector("[data-story-note]");
     const videoWrap = modal.querySelector("[data-story-video]");
     const audio = modal.querySelector("[data-story-audio]");
     let activeStory = null;
+    let stageFrames = [];
+    let stageDots = [];
+    let activeSceneIndex = -1;
+    let driftTimers = [];
+
+    function clearDriftTimers() {
+      driftTimers.forEach(function (id) { window.clearTimeout(id); });
+      driftTimers = [];
+    }
+
+    function setActiveScene(index) {
+      if (!stageFrames.length) return;
+      const clamped = Math.max(0, Math.min(stageFrames.length - 1, index));
+      if (clamped === activeSceneIndex) return;
+      const prevIndex = activeSceneIndex;
+      activeSceneIndex = clamped;
+
+      if (prevIndex >= 0 && stageFrames[prevIndex]) {
+        const leaving = stageFrames[prevIndex];
+        leaving.classList.remove("is-active");
+        const timerId = window.setTimeout(function () {
+          if (activeSceneIndex !== prevIndex) leaving.classList.remove("is-drifting");
+        }, 1900);
+        driftTimers.push(timerId);
+      }
+
+      const incoming = stageFrames[clamped];
+      if (incoming) {
+        incoming.classList.remove("is-drifting");
+        void incoming.offsetWidth;
+        incoming.classList.add("is-active", "is-drifting");
+      }
+
+      stageDots.forEach(function (dot, i) {
+        dot.classList.toggle("is-done", i < clamped);
+        dot.classList.toggle("is-active", i === clamped);
+      });
+    }
+
+    function syncSceneToAudio() {
+      if (!activeStory || !activeStory.scenes || !activeStory.scenes.length || !audio) return;
+      const t = audio.currentTime || 0;
+      let target = 0;
+      for (let i = 0; i < activeStory.scenes.length; i += 1) {
+        if (t >= activeStory.scenes[i].at) target = i;
+      }
+      setActiveScene(target);
+    }
+
+    function renderStage(story) {
+      clearDriftTimers();
+      stageFrames = [];
+      stageDots = [];
+      activeSceneIndex = -1;
+      if (!stage) return;
+      stage.innerHTML = "";
+      stage.classList.remove("is-playing");
+      if (!story || !story.scenes || !story.scenes.length) {
+        modal.classList.remove("has-scenes");
+        stage.hidden = true;
+        poster.hidden = false;
+        return;
+      }
+      modal.classList.add("has-scenes");
+      poster.hidden = true;
+      stage.hidden = false;
+      story.scenes.forEach(function (scene, idx) {
+        const img = document.createElement("img");
+        img.className = "story-stage-frame";
+        img.src = scene.src;
+        img.alt = scene.alt || story.title;
+        img.width = 1280;
+        img.height = 720;
+        img.decoding = "async";
+        if (idx === 0) img.loading = "eager";
+        stage.appendChild(img);
+        stageFrames.push(img);
+      });
+      const progress = document.createElement("div");
+      progress.className = "story-stage-progress";
+      progress.setAttribute("aria-hidden", "true");
+      story.scenes.forEach(function () {
+        const seg = document.createElement("span");
+        progress.appendChild(seg);
+        stageDots.push(seg);
+      });
+      stage.appendChild(progress);
+      setActiveScene(0);
+    }
 
     function stopStoryAudio() {
+      clearDriftTimers();
+      if (stage) stage.classList.remove("is-playing");
       if (!audio) return;
       audio.pause();
       audio.removeAttribute("src");
@@ -125,8 +217,24 @@
       if (!audio || !activeStory || !activeStory.audio) return;
       if (audio.getAttribute("src") !== activeStory.audio) audio.src = activeStory.audio;
       audio.hidden = false;
+      syncSceneToAudio();
       const playAttempt = audio.play();
       if (playAttempt && typeof playAttempt.catch === "function") playAttempt.catch(function () {});
+    }
+
+    if (audio) {
+      audio.addEventListener("play", function () {
+        if (stage) stage.classList.add("is-playing");
+        syncSceneToAudio();
+      });
+      audio.addEventListener("pause", function () {
+        if (stage) stage.classList.remove("is-playing");
+      });
+      audio.addEventListener("ended", function () {
+        if (stage) stage.classList.remove("is-playing");
+      });
+      audio.addEventListener("timeupdate", syncSceneToAudio);
+      audio.addEventListener("seeked", syncSceneToAudio);
     }
 
     document.querySelectorAll("[data-story-id]").forEach(function (button) {
@@ -142,10 +250,11 @@
         poster.alt = story.title + " poster";
         videoWrap.innerHTML = "";
         stopStoryAudio();
+        renderStage(story);
         if (story.audio) {
           posterButton.disabled = false;
-          posterButton.setAttribute("aria-label", "Play " + story.title);
-          note.textContent = "Click the image to pause or play.";
+          posterButton.setAttribute("aria-label", "Play or pause " + story.title);
+          note.textContent = "Click the scene to pause or play.";
         } else if (story.status === "published" && story.video) {
           posterButton.disabled = true;
           posterButton.removeAttribute("aria-label");
@@ -178,7 +287,10 @@
     modal.querySelector("[data-story-close]").addEventListener("click", function () {
       modal.close();
     });
-    modal.addEventListener("close", stopStoryAudio);
+    modal.addEventListener("close", function () {
+      if (modal.open) return;
+      stopStoryAudio();
+    });
   }
 
   function setupTracking() {
