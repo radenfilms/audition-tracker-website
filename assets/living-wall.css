@@ -182,6 +182,15 @@
 .wall-compose label {
   pointer-events: auto;
 }
+.wall-logo {
+  display: block;
+  width: clamp(6.75rem, 10vw, 8.75rem);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  margin: -0.35rem auto 0.25rem;
+  filter: drop-shadow(0 6px 20px rgba(8, 12, 14, 0.72));
+}
 .living-wall.hero h1 {
   margin: 0;
   max-width: none;
@@ -535,6 +544,10 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
     padding: 0.65rem 0.65rem 0.7rem;
     background: radial-gradient(ellipse at center, rgba(8, 12, 14, 0.92) 0%, rgba(8, 12, 14, 0.72) 60%, transparent 86%);
   }
+  .wall-logo {
+    width: clamp(4.25rem, 18vw, 5.5rem);
+    margin: -0.2rem auto 0.15rem;
+  }
   .living-wall.hero h1 {
     font-size: clamp(1.12rem, 4.7vw, 1.38rem);
     line-height: 1;
@@ -615,6 +628,7 @@ body.wall-reading .wall-atmosphere { filter: blur(2px) brightness(0.72); }
     width: min(16.2rem, calc(100% - 2.2rem));
     padding: 0.52rem 0.55rem 0.58rem;
   }
+  .wall-logo { width: 3.6rem; margin: -0.15rem auto 0.1rem; }
   .living-wall.hero h1 { font-size: 1.05rem; }
   .wall-secondary { font-size: 0.8rem; }
   .wall-support { font-size: 0.64rem; }
