@@ -353,7 +353,7 @@
   }
 
   function formatAttribution(story, options) {
-    if (story.illustrative) return "Illustrative story";
+    if (story.illustrative) return "Anonymous";
     const forceAnon = !!(options && options.anonymous);
     if (forceAnon || story.anonymous || !story.displayName) return "Anonymous Actor";
     return story.location ? story.displayName + " · " + story.location : story.displayName;

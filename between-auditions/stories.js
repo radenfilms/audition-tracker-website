@@ -330,7 +330,7 @@
     link.href = storiesApi.storyPath(story);
     link.dataset.storyId = story.id || story.slug || "";
     link.innerHTML = "<span class='meta'></span><span><strong></strong><p></p></span>";
-    link.querySelector(".meta").textContent = story.illustrative ? "Illustrative" : (story.personal ? "Your story" : "Actor story");
+    link.querySelector(".meta").textContent = story.personal ? "Your story" : "Actor story";
     link.querySelector("strong").textContent = storiesApi.credit(story);
     link.querySelector("p").textContent = storiesApi.excerpt(story, 180);
     return link;
@@ -688,7 +688,7 @@
       document.title = storiesApi.credit(current) + " - Between Auditions";
       const description = document.querySelector("meta[name='description']");
       if (description) description.setAttribute("content", storiesApi.excerpt(current, 150));
-      article.querySelector("[data-story-kicker]").textContent = current.illustrative ? "Illustrative story" : (current.personal ? "Your story" : "Actor story");
+      article.querySelector("[data-story-kicker]").textContent = current.personal ? "Your story" : "Actor story";
       article.querySelector("[data-story-credit]").textContent = storiesApi.credit(current);
       article.querySelector("[data-story-text]").textContent = current.text;
       const locationNode = article.querySelector("[data-story-location]");
@@ -707,7 +707,7 @@
       const link = document.createElement("a");
       link.href = storiesApi.storyPath(item);
       link.innerHTML = "<span class='meta'></span><span><strong></strong><p></p></span>";
-      link.querySelector(".meta").textContent = item.illustrative ? "Illustrative" : "Actor story";
+      link.querySelector(".meta").textContent = "Actor story";
       link.querySelector("strong").textContent = storiesApi.credit(item);
       link.querySelector("p").textContent = storiesApi.excerpt(item, 140);
       others.appendChild(link);

@@ -21,7 +21,7 @@
 
   function credit(story) {
     if (!story) return "Anonymous Actor";
-    if (story.illustrative) return "Illustrative story";
+    if (story.illustrative) return "Anonymous";
     if (story.anonymous || !story.displayName) return "Anonymous Actor";
     return story.location ? story.displayName + " · " + story.location : story.displayName;
   }

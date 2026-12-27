@@ -73,7 +73,7 @@
 
   function creditFor(story) {
     if (story.personal) return "Your story";
-    if (story.illustrative) return "Illustrative story";
+    if (story.illustrative) return "Anonymous";
     if (story.anonymous || !story.displayName) return "Anonymous actor";
     return story.location ? story.displayName + " · " + story.location : story.displayName;
   }
@@ -577,7 +577,7 @@
     state.readerStory = story;
     const kicker = story.personal
       ? "Your story"
-      : (story.illustrative ? "Illustrative story" : "Shared story");
+      : "Shared story";
     reader.querySelector("[data-wall-reader-kicker]").textContent = kicker;
     reader.querySelector("[data-wall-reader-credit]").textContent = creditFor(story);
     reader.querySelector("[data-wall-reader-text]").textContent = story.text;

@@ -48,7 +48,7 @@
     <script>
       const id = new URLSearchParams(location.search).get("id");
       function credit(story) {
-        if (story.illustrative) return "Illustrative story";
+        if (story.illustrative) return "Anonymous";
         if (story.anonymous || !story.displayName) return "Anonymous actor";
         return story.location ? story.displayName + " · " + story.location : story.displayName;
       }
@@ -61,7 +61,7 @@
         });
       }
       function show(story) {
-        document.querySelector("[data-story-kicker]").textContent = story.illustrative ? "Illustrative story" : "Shared story";
+        document.querySelector("[data-story-kicker]").textContent = "Shared story";
         document.querySelector("[data-story-credit]").textContent = credit(story);
         document.querySelector("[data-story-text]").textContent = story.text;
         document.title = credit(story) + " - Audition Tracker";

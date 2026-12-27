@@ -195,7 +195,7 @@ function escapeHtml(value) {
 }
 
 function storyCredit(story) {
-  if (story.illustrative) return "Illustrative story";
+  if (story.illustrative) return "Anonymous";
   if (story.anonymous || !(story.displayName || story.firstName)) return "Anonymous Actor";
   return story.displayName || story.firstName;
 }
