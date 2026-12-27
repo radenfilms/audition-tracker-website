@@ -49,11 +49,11 @@ window.AT_HOME_ASSETS = {
     {
       id: "courage",
       src: "assets/cinematic/actor-quiet-determination.webp",
-      desktop: "assets/cinematic/work-determination-desktop.webp?v=20261227h",
+      desktop: "assets/cinematic/work-determination-desktop.webp?v=20261227m",
       alt: "An actor walking towards an audition with a script under his arm",
       line: "The courage to keep putting yourself out there.",
       focal: "62% 40%",
-      desktopFocal: "44% 58%"
+      desktopFocal: "50% 35%"
     }
   ],
   clarity: {
