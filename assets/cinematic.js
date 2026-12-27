@@ -233,7 +233,7 @@
       activeSceneIndex = -1;
       if (!stage) return;
       stage.innerHTML = "";
-      stage.classList.remove("is-playing");
+      setPlayingState(false);
       if (!story || !story.scenes || !story.scenes.length) {
         modal.classList.remove("has-scenes");
         stage.hidden = true;
@@ -272,9 +272,15 @@
       setActiveScene(0);
     }
 
+    function setPlayingState(isPlaying) {
+      const playing = Boolean(isPlaying);
+      if (stage) stage.classList.toggle("is-playing", playing);
+      modal.classList.toggle("is-playing", playing);
+    }
+
     function stopStoryAudio() {
       stopSyncLoop();
-      if (stage) stage.classList.remove("is-playing");
+      setPlayingState(false);
       if (!audio) return;
       audio.pause();
       audio.removeAttribute("src");
@@ -295,10 +301,10 @@
       const playAttempt = audio.play();
       if (playAttempt && typeof playAttempt.then === "function") {
         playAttempt.then(function () {
-          if (stage) stage.classList.add("is-playing");
+          setPlayingState(true);
           startSyncLoop();
         }).catch(function () {
-          if (stage) stage.classList.remove("is-playing");
+          setPlayingState(false);
           stopSyncLoop();
         });
       }
@@ -306,19 +312,19 @@
 
     if (audio) {
       audio.addEventListener("play", function () {
-        if (stage) stage.classList.add("is-playing");
+        setPlayingState(true);
         startSyncLoop();
       });
       audio.addEventListener("playing", function () {
-        if (stage) stage.classList.add("is-playing");
+        setPlayingState(true);
         startSyncLoop();
       });
       audio.addEventListener("pause", function () {
-        if (stage) stage.classList.remove("is-playing");
+        setPlayingState(false);
         stopSyncLoop();
       });
       audio.addEventListener("ended", function () {
-        if (stage) stage.classList.remove("is-playing");
+        setPlayingState(false);
         stopSyncLoop();
       });
       audio.addEventListener("timeupdate", syncSceneToAudio);

@@ -935,6 +935,70 @@ h1, h2, h3, .display {
   cursor: pointer;
 }
 
+@media (orientation: landscape) and (max-height: 520px) {
+  .story-modal.has-scenes {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    background: #000;
+    overflow: hidden;
+  }
+  .story-modal.has-scenes::backdrop {
+    background: #000;
+  }
+  .story-modal.has-scenes .story-poster-button,
+  .story-modal.has-scenes .story-stage {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: #000;
+  }
+  .story-modal.has-scenes .story-stage-frame {
+    object-fit: cover;
+  }
+  .story-modal.has-scenes .story-stage-progress {
+    left: max(1rem, env(safe-area-inset-left));
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(0.55rem, env(safe-area-inset-bottom));
+  }
+  .story-modal.has-scenes .story-modal-body {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 1.6rem max(1.25rem, env(safe-area-inset-right)) max(1.1rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.78) 65%);
+    transition: opacity 0.35s ease;
+  }
+  .story-modal.has-scenes .story-modal-body h2 {
+    font-size: 1.05rem;
+    margin: 0 0 0.35rem;
+  }
+  .story-modal.has-scenes .story-modal-body p {
+    display: none;
+  }
+  .story-modal.has-scenes .story-modal-body audio {
+    margin: 0;
+    height: 40px;
+  }
+  .story-modal.has-scenes.is-playing .story-modal-body {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .story-modal.has-scenes .story-close {
+    top: max(0.65rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+    transition: opacity 0.35s ease;
+  }
+  .story-modal.has-scenes.is-playing .story-close {
+    opacity: 0.45;
+  }
+}
+
 .reveal { opacity: 1; transform: none; }
 
 @media (max-width: 900px) {
