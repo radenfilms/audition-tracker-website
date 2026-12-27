@@ -139,11 +139,16 @@
     let stageDots = [];
     let activeSceneIndex = -1;
     let syncRafId = 0;
+    let syncIntervalId = 0;
 
     function stopSyncLoop() {
       if (syncRafId) {
         window.cancelAnimationFrame(syncRafId);
         syncRafId = 0;
+      }
+      if (syncIntervalId) {
+        window.clearInterval(syncIntervalId);
+        syncIntervalId = 0;
       }
     }
 
@@ -210,6 +215,13 @@
       if (!modal.open || !audio || audio.paused || audio.ended) return;
       syncSceneToAudio();
       syncRafId = window.requestAnimationFrame(tickSyncLoop);
+      syncIntervalId = window.setInterval(function () {
+        if (!modal.open || !audio || audio.paused || audio.ended) {
+          stopSyncLoop();
+          return;
+        }
+        syncSceneToAudio();
+      }, 200);
     }
 
     function setPosterInteractive(enabled, label) {
@@ -256,10 +268,21 @@
         stage.appendChild(img);
         stageFrames.push(img);
       });
+      const hitButton = document.createElement("button");
+      hitButton.type = "button";
+      hitButton.className = "story-stage-hit";
+      hitButton.setAttribute("aria-label", "Play or pause " + story.title);
       const playBadge = document.createElement("span");
       playBadge.className = "story-stage-play";
       playBadge.setAttribute("aria-hidden", "true");
-      stage.appendChild(playBadge);
+      hitButton.appendChild(playBadge);
+      hitButton.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (!activeStory || !activeStory.audio || !audio) return;
+        if (audio.paused || audio.ended) playStoryAudio(audio.ended);
+        else audio.pause();
+      });
+      stage.appendChild(hitButton);
       const progress = document.createElement("div");
       progress.className = "story-stage-progress";
       progress.setAttribute("aria-hidden", "true");
@@ -346,7 +369,7 @@
         videoWrap.innerHTML = "";
         if (!story.audio) stopStoryAudio();
         if (story.audio) {
-          setPosterInteractive(true, "Play or pause " + story.title);
+          setPosterInteractive(!story.scenes || !story.scenes.length, "Play or pause " + story.title);
           note.textContent = isCoarsePointer ? "Tap the scene to pause or play." : "Click the scene to pause or play.";
         } else if (story.status === "published" && story.video) {
           setPosterInteractive(false);
