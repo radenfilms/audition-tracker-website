@@ -403,12 +403,13 @@
         const caption = slide.querySelector(".work-line");
         const desktopText = workSlideUsesDesktopText(slide);
         const startScale = desktopText ? 1.04 : 1.16;
+        const transformOrigin = desktopText ? "50% 50%" : "50% 45%";
         gsap.set(slide, { opacity: index === 0 ? 1 : 0 });
         if (caption) {
           if (desktopText) gsap.set(caption, { opacity: 0 });
           else gsap.set(caption, { opacity: index === 0 ? 1 : 0 });
         }
-        if (image) gsap.set(image, { scale: startScale, transformOrigin: "50% 45%" });
+        if (image) gsap.set(image, { scale: startScale, transformOrigin: transformOrigin });
       });
 
       const hold = 0.56;
@@ -437,9 +438,10 @@
         const desktopText = workSlideUsesDesktopText(slide);
         const startScale = desktopText ? 1.04 : 1.16;
         const endScale = desktopText ? 1.0 : 1.06;
+        const transformOrigin = desktopText ? "50% 50%" : "50% 45%";
         const at = index * (hold + dissolve);
         if (image) {
-          timeline.fromTo(image, { scale: startScale }, { scale: endScale, duration: hold + dissolve }, at);
+          timeline.fromTo(image, { scale: startScale, transformOrigin: transformOrigin }, { scale: endScale, transformOrigin: transformOrigin, duration: hold + dissolve }, at);
         }
         if (index === 0) return;
         const caption = slide.querySelector(".work-line");

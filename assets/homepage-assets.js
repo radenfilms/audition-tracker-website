@@ -13,14 +13,16 @@ window.AT_HOME_ASSETS = {
     {
       id: "rehearsing",
       src: "assets/cinematic/actor-rehearsing.webp",
+      desktop: "assets/cinematic/work-preparing-desktop.webp?v=20261227h",
       alt: "An actor rehearsing alone at home with script pages",
       line: "The hours spent preparing.",
-      focal: "32% 40%"
+      focal: "32% 40%",
+      desktopFocal: "48% 46%"
     },
     {
       id: "self-tape",
       src: "assets/cinematic/actress-self-tape.webp",
-      desktop: "assets/cinematic/work-self-tape-desktop.webp?v=20261227g",
+      desktop: "assets/cinematic/work-self-tape-desktop.webp?v=20261227h",
       alt: "An actress recording a late-night self-tape at home",
       line: "The late-night self-tapes.",
       focal: "68% 42%",
@@ -29,7 +31,7 @@ window.AT_HOME_ASSETS = {
     {
       id: "waiting",
       src: "assets/cinematic/actor-audition-waiting.webp",
-      desktop: "assets/cinematic/work-waiting-desktop.webp?v=20261227g",
+      desktop: "assets/cinematic/work-waiting-desktop.webp?v=20261227h",
       alt: "An actor waiting outside an audition room with sides",
       line: "The waiting.",
       focal: "28% 45%",
@@ -38,7 +40,7 @@ window.AT_HOME_ASSETS = {
     {
       id: "outcome",
       src: "assets/cinematic/actress-waiting-for-outcome.webp",
-      desktop: "assets/cinematic/work-uncertainty-desktop.webp?v=20261227g",
+      desktop: "assets/cinematic/work-uncertainty-desktop.webp?v=20261227h",
       alt: "An actress checking her phone beside a rain-streaked window",
       line: "The uncertainty.",
       focal: "72% 40%",
@@ -47,7 +49,7 @@ window.AT_HOME_ASSETS = {
     {
       id: "courage",
       src: "assets/cinematic/actor-quiet-determination.webp",
-      desktop: "assets/cinematic/work-determination-desktop.webp?v=20261227g",
+      desktop: "assets/cinematic/work-determination-desktop.webp?v=20261227h",
       alt: "An actor walking towards an audition with a script under his arm",
       line: "The courage to keep putting yourself out there.",
       focal: "62% 40%",
