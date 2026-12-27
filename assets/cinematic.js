@@ -133,15 +133,35 @@
     const note = modal.querySelector("[data-story-note]");
     const videoWrap = modal.querySelector("[data-story-video]");
     const audio = modal.querySelector("[data-story-audio]");
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     let activeStory = null;
     let stageFrames = [];
     let stageDots = [];
     let activeSceneIndex = -1;
-    let driftTimers = [];
+    let syncRafId = 0;
 
-    function clearDriftTimers() {
-      driftTimers.forEach(function (id) { window.clearTimeout(id); });
-      driftTimers = [];
+    function stopSyncLoop() {
+      if (syncRafId) {
+        window.cancelAnimationFrame(syncRafId);
+        syncRafId = 0;
+      }
+    }
+
+    function applyFrameMotion(index, time) {
+      if (reduceMotion || !activeStory || !activeStory.scenes || !stageFrames[index]) return;
+      const scenes = activeStory.scenes;
+      const start = scenes[index].at || 0;
+      const fallbackDuration = audio && isFinite(audio.duration) && audio.duration > start ? audio.duration : start + 18;
+      const end = index + 1 < scenes.length ? scenes[index + 1].at : fallbackDuration;
+      const span = Math.max(4, end - start);
+      const raw = (time - start) / span;
+      const p = Math.max(0, Math.min(1, raw));
+      const eased = 1 - Math.pow(1 - p, 1.35);
+      const isEven = index % 2 === 1;
+      const scale = isEven ? (1.07 - 0.07 * eased) : (1.0 + 0.07 * eased);
+      const tx = isEven ? (-0.9 + 1.8 * eased) : 0;
+      const ty = isEven ? 0 : (-0.9 * eased);
+      stageFrames[index].style.transform = "translate3d(" + tx.toFixed(3) + "%, " + ty.toFixed(3) + "%, 0) scale(" + scale.toFixed(4) + ")";
     }
 
     function setActiveScene(index) {
@@ -152,19 +172,13 @@
       activeSceneIndex = clamped;
 
       if (prevIndex >= 0 && stageFrames[prevIndex]) {
-        const leaving = stageFrames[prevIndex];
-        leaving.classList.remove("is-active");
-        const timerId = window.setTimeout(function () {
-          if (activeSceneIndex !== prevIndex) leaving.classList.remove("is-drifting");
-        }, 1900);
-        driftTimers.push(timerId);
+        stageFrames[prevIndex].classList.remove("is-active");
       }
 
       const incoming = stageFrames[clamped];
       if (incoming) {
-        incoming.classList.remove("is-drifting");
-        void incoming.offsetWidth;
-        incoming.classList.add("is-active", "is-drifting");
+        applyFrameMotion(clamped, audio ? (audio.currentTime || 0) : 0);
+        incoming.classList.add("is-active");
       }
 
       stageDots.forEach(function (dot, i) {
@@ -181,10 +195,39 @@
         if (t >= activeStory.scenes[i].at) target = i;
       }
       setActiveScene(target);
+      applyFrameMotion(target, t);
+    }
+
+    function tickSyncLoop() {
+      syncRafId = 0;
+      if (!modal.open || !audio || audio.paused || audio.ended) return;
+      syncSceneToAudio();
+      syncRafId = window.requestAnimationFrame(tickSyncLoop);
+    }
+
+    function startSyncLoop() {
+      stopSyncLoop();
+      if (!modal.open || !audio || audio.paused || audio.ended) return;
+      syncSceneToAudio();
+      syncRafId = window.requestAnimationFrame(tickSyncLoop);
+    }
+
+    function setPosterInteractive(enabled, label) {
+      if (!posterButton) return;
+      posterButton.classList.toggle("is-interactive", Boolean(enabled));
+      if (enabled) {
+        posterButton.setAttribute("role", "button");
+        posterButton.setAttribute("tabindex", "0");
+        posterButton.setAttribute("aria-label", label || "Play or pause story");
+      } else {
+        posterButton.removeAttribute("role");
+        posterButton.removeAttribute("tabindex");
+        posterButton.removeAttribute("aria-label");
+      }
     }
 
     function renderStage(story) {
-      clearDriftTimers();
+      stopSyncLoop();
       stageFrames = [];
       stageDots = [];
       activeSceneIndex = -1;
@@ -200,18 +243,23 @@
       modal.classList.add("has-scenes");
       poster.hidden = true;
       stage.hidden = false;
-      story.scenes.forEach(function (scene, idx) {
+      story.scenes.forEach(function (scene) {
         const img = document.createElement("img");
         img.className = "story-stage-frame";
         img.src = scene.src;
         img.alt = scene.alt || story.title;
         img.width = 1280;
         img.height = 720;
+        img.loading = "eager";
         img.decoding = "async";
-        if (idx === 0) img.loading = "eager";
+        if (typeof img.decode === "function") img.decode().catch(function () {});
         stage.appendChild(img);
         stageFrames.push(img);
       });
+      const playBadge = document.createElement("span");
+      playBadge.className = "story-stage-play";
+      playBadge.setAttribute("aria-hidden", "true");
+      stage.appendChild(playBadge);
       const progress = document.createElement("div");
       progress.className = "story-stage-progress";
       progress.setAttribute("aria-hidden", "true");
@@ -225,7 +273,7 @@
     }
 
     function stopStoryAudio() {
-      clearDriftTimers();
+      stopSyncLoop();
       if (stage) stage.classList.remove("is-playing");
       if (!audio) return;
       audio.pause();
@@ -234,28 +282,48 @@
       audio.hidden = true;
     }
 
-    function playStoryAudio() {
+    function playStoryAudio(restart) {
       if (!audio || !activeStory || !activeStory.audio) return;
-      if (audio.getAttribute("src") !== activeStory.audio) audio.src = activeStory.audio;
+      const needsSrc = audio.getAttribute("src") !== activeStory.audio;
       audio.hidden = false;
+      if (needsSrc) {
+        audio.src = activeStory.audio;
+      } else if (restart) {
+        try { audio.currentTime = 0; } catch (_) {}
+      }
       syncSceneToAudio();
       const playAttempt = audio.play();
-      if (playAttempt && typeof playAttempt.catch === "function") playAttempt.catch(function () {});
+      if (playAttempt && typeof playAttempt.then === "function") {
+        playAttempt.then(function () {
+          if (stage) stage.classList.add("is-playing");
+          startSyncLoop();
+        }).catch(function () {
+          if (stage) stage.classList.remove("is-playing");
+          stopSyncLoop();
+        });
+      }
     }
 
     if (audio) {
       audio.addEventListener("play", function () {
         if (stage) stage.classList.add("is-playing");
-        syncSceneToAudio();
+        startSyncLoop();
+      });
+      audio.addEventListener("playing", function () {
+        if (stage) stage.classList.add("is-playing");
+        startSyncLoop();
       });
       audio.addEventListener("pause", function () {
         if (stage) stage.classList.remove("is-playing");
+        stopSyncLoop();
       });
       audio.addEventListener("ended", function () {
         if (stage) stage.classList.remove("is-playing");
+        stopSyncLoop();
       });
       audio.addEventListener("timeupdate", syncSceneToAudio);
       audio.addEventListener("seeked", syncSceneToAudio);
+      audio.addEventListener("loadedmetadata", syncSceneToAudio);
     }
 
     document.querySelectorAll("[data-story-id]").forEach(function (button) {
@@ -270,15 +338,12 @@
         poster.src = story.poster;
         poster.alt = story.title + " poster";
         videoWrap.innerHTML = "";
-        stopStoryAudio();
-        renderStage(story);
+        if (!story.audio) stopStoryAudio();
         if (story.audio) {
-          posterButton.disabled = false;
-          posterButton.setAttribute("aria-label", "Play or pause " + story.title);
-          note.textContent = "Click the scene to pause or play.";
+          setPosterInteractive(true, "Play or pause " + story.title);
+          note.textContent = isCoarsePointer ? "Tap the scene to pause or play." : "Click the scene to pause or play.";
         } else if (story.status === "published" && story.video) {
-          posterButton.disabled = true;
-          posterButton.removeAttribute("aria-label");
+          setPosterInteractive(false);
           const video = document.createElement("video");
           video.controls = true;
           video.playsInline = true;
@@ -287,21 +352,28 @@
           videoWrap.appendChild(video);
           note.textContent = "";
         } else {
-          posterButton.disabled = true;
-          posterButton.removeAttribute("aria-label");
+          setPosterInteractive(false);
           note.textContent = "Preview. The film is not published yet.";
         }
-        if (typeof modal.showModal === "function") modal.showModal();
-        if (story.audio) playStoryAudio();
+        if (typeof modal.showModal === "function" && !modal.open) modal.showModal();
+        renderStage(story);
+        if (story.audio) playStoryAudio(true);
         track("story_open", { story_id: story.id, story_status: story.status });
       });
     });
 
     if (posterButton) {
-      posterButton.addEventListener("click", function () {
+      const toggleAudioPlayback = function () {
         if (!activeStory || !activeStory.audio || !audio) return;
-        if (audio.paused) playStoryAudio();
+        if (audio.paused || audio.ended) playStoryAudio(audio.ended);
         else audio.pause();
+      };
+      posterButton.addEventListener("click", toggleAudioPlayback);
+      posterButton.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleAudioPlayback();
+        }
       });
     }
 

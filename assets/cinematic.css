@@ -788,11 +788,14 @@ h1, h2, h3, .display {
 .story-modal {
   position: relative;
   width: min(560px, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
   border: 1px solid var(--line);
   background: #0c1214;
   color: var(--text);
   padding: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .story-modal.has-scenes {
   width: min(760px, calc(100% - 1.5rem));
@@ -809,44 +812,77 @@ h1, h2, h3, .display {
   border: 0;
   background: transparent;
   cursor: default;
+  -webkit-tap-highlight-color: transparent;
 }
-.story-poster-button:not(:disabled) { cursor: pointer; }
-.story-modal img { width: 100%; max-height: 62vh; object-fit: cover; object-position: center 22%; display: block; }
+.story-poster-button.is-interactive { cursor: pointer; }
+.story-modal .story-poster-button > img {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
 .story-modal img[hidden],
 .story-stage[hidden] { display: none; }
 .story-stage {
+  display: block;
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #080c0e;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
 }
-.story-stage-frame {
+.story-modal .story-stage-frame {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   max-height: none;
   object-fit: cover;
+  object-position: center;
   opacity: 0;
   z-index: 1;
-  transition: opacity 1.8s ease-in-out;
-  transform: scale(1.02);
+  transition: opacity 1.6s ease-in-out;
+  transform: translate3d(0, 0, 0) scale(1);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   will-change: opacity, transform;
 }
-.story-stage-frame.is-active {
+.story-modal .story-stage-frame.is-active {
   opacity: 1;
   z-index: 2;
 }
-.story-stage-frame.is-drifting {
-  animation: story-ken-burns-in 18s ease-out forwards;
-  animation-play-state: paused;
+.story-stage-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-radius: 999px;
+  background: rgba(8, 12, 14, 0.62);
+  border: 1px solid rgba(245, 245, 242, 0.38);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: scale(1);
 }
-.story-stage-frame.is-drifting:nth-child(even) {
-  animation-name: story-ken-burns-out;
+.story-stage-play::before {
+  content: "";
+  display: block;
+  margin-left: 4px;
+  border-style: solid;
+  border-width: 10px 0 10px 17px;
+  border-color: transparent transparent transparent var(--text);
 }
-.story-stage.is-playing .story-stage-frame.is-drifting {
-  animation-play-state: running;
+.story-stage.is-playing .story-stage-play {
+  opacity: 0;
+  transform: scale(0.88);
 }
 .story-stage::after {
   content: "";
@@ -877,14 +913,6 @@ h1, h2, h3, .display {
 }
 .story-stage-progress span.is-done { background: rgba(197, 164, 110, 0.65); }
 .story-stage-progress span.is-active { background: var(--turquoise); }
-@keyframes story-ken-burns-in {
-  from { transform: scale(1.0) translate3d(0, 0, 0); }
-  to { transform: scale(1.08) translate3d(0, -1%, 0); }
-}
-@keyframes story-ken-burns-out {
-  from { transform: scale(1.08) translate3d(-1%, 0, 0); }
-  to { transform: scale(1.0) translate3d(1%, 0, 0); }
-}
 .story-modal audio {
   width: 100%;
   margin: 0.4rem 0 0.8rem;
