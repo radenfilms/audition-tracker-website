@@ -771,7 +771,10 @@ h1, h2, h3, .display {
 .site-footer a { color: var(--text-dim); text-decoration: none; margin-left: 1rem; }
 
 .story-modal {
-  position: relative;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   width: min(560px, calc(100% - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
   border: 1px solid var(--line);
