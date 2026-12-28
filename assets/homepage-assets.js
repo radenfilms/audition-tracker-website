@@ -22,7 +22,7 @@ window.AT_HOME_ASSETS = {
     {
       id: "self-tape",
       src: "assets/cinematic/actress-self-tape.webp",
-      desktop: "assets/cinematic/work-self-tape-desktop.webp?v=20261227h",
+      desktop: "assets/cinematic/work-self-tape-desktop.webp?v=20261228b",
       alt: "An actress recording a late-night self-tape at home",
       line: "The late-night self-tapes.",
       focal: "68% 42%",
